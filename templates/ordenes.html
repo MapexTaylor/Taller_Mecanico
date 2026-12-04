@@ -30,6 +30,50 @@
 <main class="container py-5">
 
     <h2>Órdenes de Trabajo</h2>
+
+        {% if request.args.get('resultado') == 'entregada' %}
+
+        <div class="alert alert-success mt-3">
+            Vehículo entregado correctamente.
+        </div>
+
+        {% elif request.args.get('resultado') == 'pago_pendiente' %}
+
+        <div class="alert alert-warning mt-3">
+            No se puede entregar el vehículo.
+            La orden tiene un saldo pendiente
+            o no registra cargos.
+        </div>
+
+        {% elif request.args.get('resultado') == 'no_finalizada' %}
+
+        <div class="alert alert-warning mt-3">
+            La reparación debe estar finalizada
+            antes de entregar el vehículo.
+        </div>
+
+        {% endif %}
+
+
+        {% if request.args.get('resultado') == 'finalizada' %}
+        <div class="alert alert-success mt-3">
+            Reparación finalizada correctamente.
+            La cita también se marcó como completada.
+        </div>
+
+        {% elif request.args.get('resultado') == 'sin_detalle' %}
+        <div class="alert alert-warning mt-3">
+            Primero debés registrar al menos
+            un servicio o repuesto en la orden.
+        </div>
+
+        {% elif request.args.get('resultado') == 'estado_invalido' %}
+        <div class="alert alert-warning mt-3">
+            Esta orden no puede finalizarse
+            desde su estado actual.
+        </div>
+        {% endif %}
+
     <p class="text-muted">
         Recepción, diagnóstico y control de reparaciones.
     </p>
@@ -137,7 +181,7 @@
             <div class="table-responsive">
                 <table class="table table-striped mt-3">
 
-                    
+
                 <thead>
                     <tr>
                         <th>Orden</th>
@@ -175,13 +219,54 @@
                             </span>
                         </td>
 
+
+
                         <td>
-                            <a href="{{ url_for('detalle_orden',
-                                    id_orden=orden.id_orden) }}"
-                            class="btn btn-sm btn-primary">
-                                Ver detalle
-                            </a>
+                            <div class="d-flex gap-2 flex-wrap">
+
+                                <!-- Ver detalle -->
+                                <a href="{{ url_for('detalle_orden',
+                                        id_orden=orden.id_orden) }}"
+                                class="btn btn-sm btn-primary">
+                                    Ver detalle
+                                </a>
+
+                                <!-- Finalizar reparación -->
+                                {% if orden.estado in ['ABIERTA', 'EN_PROCESO'] %}
+
+                                <form method="POST"
+                                    action="{{ url_for('finalizar_orden',
+                                            id_orden=orden.id_orden) }}"
+                                    onsubmit="return confirm('¿Confirmar que la reparación terminó?');">
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-success">
+                                        Finalizar reparación
+                                    </button>
+
+                                </form>
+                                {% endif %}
+
+                                <!-- Ver PDF -->
+                                <a href="{{ url_for('generar_detalle_pdf',
+                                        id_orden=orden.id_orden) }}"
+                                class="btn btn-sm btn-outline-secondary"
+                                target="_blank"
+                                rel="noopener">
+                                    Ver PDF
+                                </a>
+
+                                <!-- Registrar pagos -->
+                                <a href="{{ url_for('pagos_orden',
+                                        id_orden=orden.id_orden) }}"
+                                class="btn btn-sm btn-warning">
+                                    Registrar pago
+                                </a>
+
+                            </div>
                         </td>
+
+
                     </tr>
 
                     {% else %}

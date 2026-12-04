@@ -28,7 +28,75 @@
 
 <main class="container py-5">
 
-    <h2>Orden de Trabajo #{{ orden.id_orden }}</h2>
+
+<div class="d-flex justify-content-between
+            align-items-center flex-wrap gap-3 mb-4">
+
+    <div>
+        <h2 class="mb-1">
+            Orden de Trabajo #{{ orden.id_orden }}
+        </h2>
+        <p class="text-muted mb-0">
+            Información de la reparación
+        </p>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+
+        <a href="{{ url_for('generar_detalle_pdf',
+                 id_orden=orden.id_orden) }}"
+           class="btn btn-outline-secondary"
+           target="_blank">
+            Ver PDF
+        </a>
+
+
+        {% if factura_emitida %}
+
+        <a href="{{ url_for('pdf_documento_emitido',
+                id_factura=factura_emitida.id_factura) }}"
+        class="btn btn-outline-primary"
+        target="_blank"
+        rel="noopener">
+            Ver documento {{ factura_emitida.numero_interno }}
+        </a>
+
+        {% elif orden.estado in ['FINALIZADA', 'ENTREGADA'] %}
+
+        <form method="POST"
+            action="{{ url_for('emitir_documento',
+                    id_orden=orden.id_orden) }}"
+            onsubmit="return confirm('¿Emitir el documento de cobro?');">
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Emitir documento
+            </button>
+
+        </form>
+
+        {% endif %}
+
+
+        {% if orden.estado == 'FINALIZADA' %}
+
+        <form method="POST"
+              action="{{ url_for('entregar_vehiculo',
+                       id_orden=orden.id_orden) }}"
+              onsubmit="return confirm('¿Confirmar entrega del vehículo al cliente?');">
+
+            <button type="submit"
+                    class="btn btn-success">
+                ✓ Entregar vehículo
+            </button>
+
+        </form>
+
+        {% endif %}
+
+    </div>
+</div>
+
 
     <!-- Información general -->
     <div class="card shadow-sm border-0 mt-4">

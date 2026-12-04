@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Pagos - Taller Mecánico</title>
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-dark p-3">
+    <div class="container">
+        <a class="navbar-brand" href="/">
+            🚗 Taller Mecánico
+        </a>
+
+        <a href="/ordenes" class="btn btn-outline-light">
+            Volver a órdenes
+        </a>
+    </div>
+</nav>
+
+<main class="container py-5">
+
+    <h2>Pagos de la orden #{{ orden.id_orden }}</h2>
+    <p class="text-muted">
+        Cliente: {{ orden.cliente }} |
+        Vehículo: {{ orden.placa }}
+    </p>
+
+    {% if request.args.get('guardado') %}
+    <div class="alert alert-success">
+        Pago registrado correctamente.
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-danger">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="row g-3 mt-3">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <p>Total reparación</p>
+                    <h3>L {{ resumen.total }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <p>Total pagado</p>
+                    <h3>L {{ resumen.pagado }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <p>Saldo pendiente</p>
+                    <h3>L {{ resumen.saldo }}</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    {% if resumen.saldo > 0 and
+          orden.estado in ['ABIERTA', 'EN_PROCESO', 'FINALIZADA'] %}
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-body p-4">
+
+            <h5>Registrar nuevo pago</h5>
+
+            <form method="POST">
+
+                <label class="form-label mt-3">
+                    Monto del pago
+                </label>
+
+                <input type="number"
+                       name="monto"
+                       step="0.01"
+                       min="0.01"
+                       max="{{ resumen.saldo }}"
+                       class="form-control"
+                       required>
+
+                <label class="form-label mt-3">
+                    Método de pago
+                </label>
+
+                <select name="metodo_pago"
+                        class="form-select"
+                        required>
+                    <option value="">
+                        Seleccionar método
+                    </option>
+                    <option value="EFECTIVO">
+                        Efectivo
+                    </option>
+                    <option value="TARJETA">
+                        Tarjeta
+                    </option>
+                    <option value="TRANSFERENCIA">
+                        Transferencia
+                    </option>
+                </select>
+
+                <label class="form-label mt-3">
+                    Referencia (opcional)
+                </label>
+
+                <input type="text"
+                       name="referencia"
+                       maxlength="100"
+                       class="form-control">
+
+                <button type="submit"
+                        class="btn btn-success mt-4">
+                    Registrar pago
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+
+    {% elif resumen.saldo == 0 and resumen.total > 0 %}
+
+    <div class="alert alert-success mt-4">
+        Esta orden está completamente pagada.
+    </div>
+
+    {% endif %}
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-body">
+
+            <h5>Historial de pagos</h5>
+
+            <div class="table-responsive">
+                <table class="table table-striped mt-3">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Monto</th>
+                            <th>Método</th>
+                            <th>Referencia</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for pago in pagos %}
+                        <tr>
+                            <td>{{ pago.id_pago }}</td>
+                            <td>{{ pago.fecha_pago }}</td>
+                            <td>L {{ pago.monto }}</td>
+                            <td>{{ pago.metodo_pago }}</td>
+                            <td>{{ pago.referencia or '-' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center">
+                                No hay pagos registrados.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+    </div>
+
+    <a href="{{ url_for('generar_detalle_pdf',
+             id_orden=orden.id_orden) }}"
+       target="_blank"
+       rel="noopener"
+       class="btn btn-outline-primary mt-4">
+        Ver detalle de cobro en PDF
+    </a>
+
+</main>
+</body>
+</html>

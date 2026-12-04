@@ -27,6 +27,42 @@
 <main class="container py-5">
 
     <h2>Gestión de Citas</h2>
+
+    {% set resultado = request.args.get('resultado') %}
+
+    {% if resultado == 'cancelada' %}
+
+    <div class="alert alert-success mt-3">
+        Cita cancelada correctamente.
+    </div>
+
+    {% elif resultado == 'reprogramada' %}
+
+    <div class="alert alert-success mt-3">
+        Cita reprogramada correctamente.
+    </div>
+
+    {% elif resultado == 'no_cancelable' %}
+
+    <div class="alert alert-warning mt-3">
+        Esta cita no puede cancelarse en su estado actual.
+    </div>
+
+    {% elif resultado == 'no_reprogramable' %}
+
+    <div class="alert alert-warning mt-3">
+        Esta cita no puede reprogramarse.
+    </div>
+
+    {% elif resultado == 'tiene_orden' %}
+
+    <div class="alert alert-warning mt-3">
+        No se puede cancelar una cita que ya tiene
+        una orden de trabajo asociada.
+    </div>
+
+    {% endif %}
+
     <p class="text-muted">
         Programación y control de citas vehiculares.
     </p>
@@ -157,6 +193,7 @@
                             <th>Fecha</th>
                             <th>Turno</th>
                             <th>Estado</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -170,10 +207,46 @@
                             <td>{{ cita.fecha }}</td>
                             <td>{{ cita.turno }}</td>
                             <td>{{ cita.estado }}</td>
+                            <td>
+                                {% if cita.estado in ['PROGRAMADA', 'CONFIRMADA'] %}
+
+                                <div class="d-flex gap-2 flex-wrap">
+
+                                    <!-- Reprogramar cita -->
+                                    <a href="{{ url_for('reprogramar_cita',
+                                            id_cita=cita.id_cita) }}"
+                                    class="btn btn-sm btn-outline-primary">
+                                        Reprogramar
+                                    </a>
+
+                                    <!-- Cancelar cita -->
+                                    <form method="POST"
+                                        action="{{ url_for('cancelar_cita',
+                                                id_cita=cita.id_cita) }}"
+                                        onsubmit="return confirm('¿Está seguro de cancelar esta cita?');">
+
+                                        <button type="submit"
+                                                class="btn btn-sm btn-outline-danger">
+                                            Cancelar cita
+                                        </button>
+
+                                    </form>
+
+                                </div>
+
+                                {% else %}
+
+                                <span class="text-muted small">
+                                    Sin acciones disponibles
+                                </span>
+
+                                {% endif %}
+                            </td>
+
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="8"
+                            <td colspan="9"
                                 class="text-center">
                                 No hay citas registradas.
                             </td>

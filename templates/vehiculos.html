@@ -165,6 +165,7 @@
                             <th>Modelo</th>
                             <th>Año</th>
                             <th>Propietario</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
 
@@ -178,11 +179,18 @@
                             <td>{{ vehiculo.modelo }}</td>
                             <td>{{ vehiculo.anio or '-' }}</td>
                             <td>{{ vehiculo.propietario }}</td>
+                            <td>
+                                <a href="{{ url_for('historial_vehiculo',
+                                        id_vehiculo=vehiculo.id_vehiculo) }}"
+                                class="btn btn-sm btn-outline-primary">
+                                    Ver historial
+                                </a>
+                            </td>
                         </tr>
 
                         {% else %}
                         <tr>
-                            <td colspan="6" class="text-center">
+                            <td colspan="7" class="text-center">
                                 No hay vehículos registrados.
                             </td>
                         </tr>
