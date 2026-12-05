@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'partials/macros.html' import status_badge %}
 
 {% block title %}Clientes - Taller Mecánico{% endblock %}
 
@@ -21,6 +22,24 @@
         Volver al panel
     </a>
 </div>
+
+{% set resultado = request.args.get('resultado') %}
+{% if resultado == 'deshabilitado' %}
+<div class="alert alert-warning mb-4">
+    <i class="bi bi-slash-circle-fill"></i>
+    <span>Cliente deshabilitado. Sus registros históricos se conservan intactos.</span>
+</div>
+{% elif resultado == 'habilitado' %}
+<div class="alert alert-success mb-4">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>Cliente habilitado nuevamente.</span>
+</div>
+{% elif resultado == 'tiene_pendientes' %}
+<div class="alert alert-warning mb-4">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>No se puede deshabilitar un cliente con citas u órdenes activas.</span>
+</div>
+{% endif %}
 
 <div class="card">
     <div class="card-header">
@@ -128,21 +147,47 @@
                         <th>Teléfono</th>
                         <th>Correo</th>
                         <th>Dirección</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     {% for cliente in clientes %}
-                    <tr>
+                    <tr class="{{ 'opacity-75' if not cliente.activo else '' }}">
                         <td class="gt-mono text-info">#{{ cliente.id_cliente }}</td>
                         <td class="fw-medium">{{ cliente.nombre }}</td>
                         <td class="gt-mono">{{ cliente.telefono }}</td>
                         <td>{{ cliente.correo or '-' }}</td>
                         <td>{{ cliente.direccion or '-' }}</td>
+                        <td>
+                            {% if cliente.activo %}
+                            <span class="gt-status gt-status--emerald">Activo</span>
+                            {% else %}
+                            <span class="gt-status gt-status--slate">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="POST"
+                                  action="{{ url_for('cambiar_estado_cliente', id_cliente=cliente.id_cliente) }}"
+                                  onsubmit="return confirm('¿{{ 'Deshabilitar' if cliente.activo else 'Habilitar' }} este cliente?');">
+                                {% if cliente.activo %}
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-slash-circle"></i>
+                                    Deshabilitar
+                                </button>
+                                {% else %}
+                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-check-circle"></i>
+                                    Habilitar
+                                </button>
+                                {% endif %}
+                            </form>
+                        </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="5" class="gt-empty">
+                        <td colspan="7" class="gt-empty">
                             <i class="bi bi-person-x d-block fs-4 mb-1"></i>
                             No hay clientes registrados.
                         </td>

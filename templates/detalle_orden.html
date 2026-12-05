@@ -108,6 +108,24 @@
 </div>
 {% endif %}
 
+{% set resultado = request.args.get('resultado') %}
+{% if resultado == 'actualizado' %}
+<div class="alert alert-success mt-4">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>Cantidad actualizada correctamente. El inventario se ajustó de forma automática.</span>
+</div>
+{% elif resultado == 'stock_insuficiente' %}
+<div class="alert alert-warning mt-4">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>No hay suficiente stock en inventario para aumentar esa cantidad.</span>
+</div>
+{% elif resultado in ['cantidad_invalida', 'orden_cerrada', 'error_actualizar'] %}
+<div class="alert alert-warning mt-4">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>No se pudo actualizar la cantidad solicitada.</span>
+</div>
+{% endif %}
+
 {% if orden.estado in ['ABIERTA', 'EN_PROCESO'] %}
 <div class="row g-4 mt-1">
     <!-- Agregar servicio -->
@@ -239,7 +257,32 @@
                     {% for d in detalle_servicios %}
                     <tr>
                         <td class="fw-medium">{{ d.nombre }}</td>
-                        <td class="gt-mono">{{ d.cantidad }}</td>
+                        <td class="gt-mono">
+                            {% if orden.estado in ['ABIERTA', 'EN_PROCESO'] %}
+                            <form method="POST"
+                                  action="{{ url_for('actualizar_detalle_orden', id_orden=orden.id_orden) }}"
+                                  class="d-inline-flex align-items-center gap-2">
+                                <input type="hidden" name="tipo" value="servicio">
+                                <input type="hidden" name="id_detalle" value="{{ d.id_detalle_servicio }}">
+                                <input type="text"
+                                       name="cantidad"
+                                       value="{{ d.cantidad }}"
+                                       inputmode="numeric"
+                                       min="1"
+                                       max="999"
+                                       maxlength="3"
+                                       data-format="entero"
+                                       class="form-control form-control-sm gt-mono text-center"
+                                       style="width: 70px;"
+                                       required>
+                                <button type="submit" class="btn btn-sm btn-outline-primary" title="Actualizar cantidad">
+                                    <i class="bi bi-check-lg"></i>
+                                </button>
+                            </form>
+                            {% else %}
+                            {{ d.cantidad }}
+                            {% endif %}
+                        </td>
                         <td class="gt-mono">L {{ d.precio_aplicado }}</td>
                         <td class="gt-mono text-info fw-semibold">L {{ d.subtotal }}</td>
                     </tr>
@@ -280,7 +323,32 @@
                     {% for d in detalle_repuestos %}
                     <tr>
                         <td class="fw-medium">{{ d.nombre }}</td>
-                        <td class="gt-mono">{{ d.cantidad }}</td>
+                        <td class="gt-mono">
+                            {% if orden.estado in ['ABIERTA', 'EN_PROCESO'] %}
+                            <form method="POST"
+                                  action="{{ url_for('actualizar_detalle_orden', id_orden=orden.id_orden) }}"
+                                  class="d-inline-flex align-items-center gap-2">
+                                <input type="hidden" name="tipo" value="repuesto">
+                                <input type="hidden" name="id_detalle" value="{{ d.id_detalle_repuesto }}">
+                                <input type="text"
+                                       name="cantidad"
+                                       value="{{ d.cantidad }}"
+                                       inputmode="numeric"
+                                       min="1"
+                                       max="{{ d.cantidad + d.stock }}"
+                                       maxlength="3"
+                                       data-format="entero"
+                                       class="form-control form-control-sm gt-mono text-center"
+                                       style="width: 70px;"
+                                       required>
+                                <button type="submit" class="btn btn-sm btn-outline-primary" title="Actualizar cantidad">
+                                    <i class="bi bi-check-lg"></i>
+                                </button>
+                            </form>
+                            {% else %}
+                            {{ d.cantidad }}
+                            {% endif %}
+                        </td>
                         <td class="gt-mono">L {{ d.precio_aplicado }}</td>
                         <td class="gt-mono text-info fw-semibold">L {{ d.subtotal }}</td>
                     </tr>

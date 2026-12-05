@@ -23,6 +23,24 @@
     </a>
 </div>
 
+{% set resultado = request.args.get('resultado') %}
+{% if resultado == 'deshabilitado' %}
+<div class="alert alert-warning mb-4">
+    <i class="bi bi-slash-circle-fill"></i>
+    <span>Vehículo deshabilitado. Su historial de mantenimiento se conserva intacto.</span>
+</div>
+{% elif resultado == 'habilitado' %}
+<div class="alert alert-success mb-4">
+    <i class="bi bi-check-circle-fill"></i>
+    <span>Vehículo habilitado nuevamente.</span>
+</div>
+{% elif resultado == 'tiene_pendientes' %}
+<div class="alert alert-warning mb-4">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>No se puede deshabilitar un vehículo con citas u órdenes activas.</span>
+</div>
+{% endif %}
+
 <div class="card">
     <div class="card-header">
         <h5>
@@ -164,13 +182,14 @@
                         <th>Modelo</th>
                         <th>Año</th>
                         <th>Propietario</th>
+                        <th>Estado</th>
                         <th>Acciones</th>
                     </tr>
                 </thead>
 
                 <tbody>
                     {% for vehiculo in vehiculos %}
-                    <tr>
+                    <tr class="{{ 'opacity-75' if not vehiculo.activo else '' }}">
                         <td class="gt-mono text-info">#{{ vehiculo.id_vehiculo }}</td>
                         <td>{{ plate_badge(vehiculo.placa) }}</td>
                         <td class="fw-medium">{{ vehiculo.marca }}</td>
@@ -178,16 +197,41 @@
                         <td class="gt-mono">{{ vehiculo.anio or '-' }}</td>
                         <td>{{ vehiculo.propietario }}</td>
                         <td>
-                            <a href="{{ url_for('historial_vehiculo', id_vehiculo=vehiculo.id_vehiculo) }}"
-                               class="btn btn-sm btn-outline-primary">
-                                <i class="bi bi-clock-history"></i>
-                                Ver historial
-                            </a>
+                            {% if vehiculo.activo %}
+                            <span class="gt-status gt-status--emerald">Activo</span>
+                            {% else %}
+                            <span class="gt-status gt-status--slate">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a href="{{ url_for('historial_vehiculo', id_vehiculo=vehiculo.id_vehiculo) }}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-clock-history"></i>
+                                    Historial
+                                </a>
+
+                                <form method="POST"
+                                      action="{{ url_for('cambiar_estado_vehiculo', id_vehiculo=vehiculo.id_vehiculo) }}"
+                                      onsubmit="return confirm('¿{{ 'Deshabilitar' if vehiculo.activo else 'Habilitar' }} este vehículo?');">
+                                    {% if vehiculo.activo %}
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-slash-circle"></i>
+                                        Deshabilitar
+                                    </button>
+                                    {% else %}
+                                    <button type="submit" class="btn btn-sm btn-outline-success">
+                                        <i class="bi bi-check-circle"></i>
+                                        Habilitar
+                                    </button>
+                                    {% endif %}
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="7" class="gt-empty">
+                        <td colspan="8" class="gt-empty">
                             <i class="bi bi-car-front d-block fs-4 mb-1"></i>
                             No hay vehículos registrados.
                         </td>

@@ -151,9 +151,49 @@
     </div>
 </div>
 {% elif resumen.saldo == 0 and resumen.total > 0 %}
-<div class="alert alert-success mt-4">
-    <i class="bi bi-patch-check-fill"></i>
-    <span>Esta orden está completamente pagada.</span>
+<div class="alert alert-success mt-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-patch-check-fill"></i>
+        <span>Esta orden está completamente pagada.</span>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('detalle_orden', id_orden=orden.id_orden) }}"
+           class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-eye"></i>
+            Ver orden
+        </a>
+
+        {% if factura_emitida %}
+        <a href="{{ url_for('pdf_documento_emitido', id_factura=factura_emitida.id_factura) }}"
+           class="btn btn-sm btn-outline-primary"
+           target="_blank"
+           rel="noopener">
+            <i class="bi bi-receipt"></i>
+            Documento {{ factura_emitida.numero_interno }}
+        </a>
+        {% elif orden.estado in ['FINALIZADA', 'ENTREGADA'] %}
+        <form method="POST"
+              action="{{ url_for('emitir_documento', id_orden=orden.id_orden) }}"
+              onsubmit="return confirm('¿Emitir el documento de cobro?');">
+            <button type="submit" class="btn btn-sm btn-primary">
+                <i class="bi bi-receipt-cutoff"></i>
+                Emitir documento
+            </button>
+        </form>
+        {% endif %}
+
+        {% if orden.estado == 'FINALIZADA' %}
+        <form method="POST"
+              action="{{ url_for('entregar_vehiculo', id_orden=orden.id_orden) }}"
+              onsubmit="return confirm('¿Confirmar entrega del vehículo al cliente?');">
+            <button type="submit" class="btn btn-sm btn-success">
+                <i class="bi bi-check2-circle"></i>
+                Entregar vehículo
+            </button>
+        </form>
+        {% endif %}
+    </div>
 </div>
 {% endif %}
 

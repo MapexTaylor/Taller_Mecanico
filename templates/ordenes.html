@@ -55,14 +55,66 @@
     <i class="bi bi-exclamation-triangle-fill"></i>
     <span>Esta orden no puede finalizarse desde su estado actual.</span>
 </div>
+{% elif resultado == 'mecanico_ocupado' %}
+<div class="alert alert-warning mb-4">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>El mecánico seleccionado ya tiene una cita u orden en ese turno hoy.</span>
+</div>
+{% elif resultado == 'bahia_ocupada' %}
+<div class="alert alert-warning mb-4">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>La bahía seleccionada ya está ocupada en ese turno hoy.</span>
+</div>
+{% elif resultado == 'vehiculo_ocupado' %}
+<div class="alert alert-warning mb-4">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>Este vehículo ya tiene una cita registrada en ese turno hoy.</span>
+</div>
+{% elif resultado == 'vehiculo_inactivo' %}
+<div class="alert alert-warning mb-4">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>El vehículo o su propietario están deshabilitados.</span>
+</div>
+{% elif resultado in ['datos_invalidos', 'conflicto_horario', 'error_sin_cita'] %}
+<div class="alert alert-danger mb-4">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span>No se pudo registrar el ingreso sin cita. Verificá los datos y la disponibilidad.</span>
+</div>
 {% endif %}
 
+{% set modo_sin_cita = request.args.get('modo') == 'sin_cita' %}
+
 <div class="card">
-    <div class="card-header">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h5>
             <i class="bi bi-clipboard-plus"></i>
             Registrar recepción del vehículo
         </h5>
+
+        <ul class="nav nav-pills gap-1" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link py-1 px-3 {{ '' if modo_sin_cita else 'active' }}"
+                        id="tab-con-cita"
+                        data-bs-toggle="tab"
+                        data-bs-target="#panel-con-cita"
+                        type="button"
+                        role="tab">
+                    <i class="bi bi-calendar-check me-1"></i>
+                    Con cita
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link py-1 px-3 {{ 'active' if modo_sin_cita else '' }}"
+                        id="tab-sin-cita"
+                        data-bs-toggle="tab"
+                        data-bs-target="#panel-sin-cita"
+                        type="button"
+                        role="tab">
+                    <i class="bi bi-lightning-charge me-1"></i>
+                    Sin cita (Ingreso inmediato)
+                </button>
+            </li>
+        </ul>
     </div>
 
     <div class="card-body p-4">
@@ -73,75 +125,184 @@
         </div>
         {% endif %}
 
-        <form method="POST" novalidate data-gt-validate>
-            <div class="row g-3">
-                <div class="col-md-8">
-                    <label class="form-label">Cita del vehículo</label>
-                    <select name="id_cita" class="form-select" required>
-                        <option value="">Seleccionar cita</option>
-                        {% for cita in citas_disponibles %}
-                        <option value="{{ cita.id_cita }}">
-                            Cita #{{ cita.id_cita }} - {{ cita.cliente }} - {{ cita.placa }} - {{ cita.fecha }}
-                        </option>
-                        {% endfor %}
-                    </select>
-                    <div class="invalid-feedback">Seleccioná una cita para abrir la orden.</div>
-                    {% if not citas_disponibles %}
-                    <div class="form-text">
-                        No hay citas pendientes de recepción para hoy o fechas anteriores.
-                    </div>
-                    {% endif %}
-                </div>
+        <div class="tab-content">
+            <!-- Recepción con cita -->
+            <div class="tab-pane fade {{ '' if modo_sin_cita else 'show active' }}"
+                 id="panel-con-cita"
+                 role="tabpanel">
+                <form method="POST" novalidate data-gt-validate>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Cita del vehículo</label>
+                            <select name="id_cita" class="form-select" required>
+                                <option value="">Seleccionar cita</option>
+                                {% for cita in citas_disponibles %}
+                                <option value="{{ cita.id_cita }}">
+                                    Cita #{{ cita.id_cita }} - {{ cita.cliente }} - {{ cita.placa }} - {{ cita.fecha }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback">Seleccioná una cita para abrir la orden.</div>
+                            {% if not citas_disponibles %}
+                            <div class="form-text">
+                                No hay citas pendientes de recepción para hoy o fechas anteriores.
+                                Podés usar la pestaña <strong>Sin cita (Ingreso inmediato)</strong>.
+                            </div>
+                            {% endif %}
+                        </div>
 
-                <div class="col-md-4">
-                    <label class="form-label">Kilometraje de entrada</label>
-                    <input
-                        type="text"
-                        name="kilometraje"
-                        class="form-control gt-mono"
-                        inputmode="numeric"
-                        min="0"
-                        max="2147483647"
-                        maxlength="10"
-                        data-format="entero"
-                        placeholder="Ej. 85400"
-                        required>
-                    <div class="invalid-feedback">
-                        Ingresá un kilometraje válido (solo números enteros).
-                    </div>
-                </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Kilometraje de entrada</label>
+                            <input
+                                type="text"
+                                name="kilometraje"
+                                class="form-control gt-mono"
+                                inputmode="numeric"
+                                min="0"
+                                max="2147483647"
+                                maxlength="10"
+                                data-format="entero"
+                                placeholder="Ej. 85400"
+                                required>
+                            <div class="invalid-feedback">
+                                Ingresá un kilometraje válido (solo números enteros).
+                            </div>
+                        </div>
 
-                <div class="col-md-12">
-                    <label class="form-label">Diagnóstico inicial</label>
-                    <textarea
-                        name="diagnostico"
-                        class="form-control"
-                        rows="3"
-                        placeholder="Hallazgos de inspección y diagnóstico técnico inicial"
-                        required></textarea>
-                    <div class="invalid-feedback">
-                        Ingresá el diagnóstico inicial.
-                    </div>
-                </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Diagnóstico inicial</label>
+                            <textarea
+                                name="diagnostico"
+                                class="form-control"
+                                rows="3"
+                                placeholder="Hallazgos de inspección y diagnóstico técnico inicial"
+                                required></textarea>
+                            <div class="invalid-feedback">
+                                Ingresá el diagnóstico inicial.
+                            </div>
+                        </div>
 
-                <div class="col-md-12">
-                    <label class="form-label">Observaciones</label>
-                    <textarea
-                        name="observaciones"
-                        class="form-control"
-                        rows="2"
-                        placeholder="Notas adicionales del cliente o estado de ingreso (opcional)"></textarea>
-                </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Observaciones</label>
+                            <textarea
+                                name="observaciones"
+                                class="form-control"
+                                rows="2"
+                                placeholder="Notas adicionales del cliente o estado de ingreso (opcional)"></textarea>
+                        </div>
+                    </div>
+
+                    <button
+                        type="submit"
+                        class="btn btn-primary mt-4"
+                        {% if not citas_disponibles %}disabled{% endif %}>
+                        <i class="bi bi-plus-lg"></i>
+                        Crear orden de trabajo
+                    </button>
+                </form>
             </div>
 
-            <button
-                type="submit"
-                class="btn btn-primary mt-4"
-                {% if not citas_disponibles %}disabled{% endif %}>
-                <i class="bi bi-plus-lg"></i>
-                Crear orden de trabajo
-            </button>
-        </form>
+            <!-- Recepción sin cita (Walk-in) -->
+            <div class="tab-pane fade {{ 'show active' if modo_sin_cita else '' }}"
+                 id="panel-sin-cita"
+                 role="tabpanel">
+                <p class="text-muted small mb-3">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Registra automáticamente la atención para hoy ocupando el mecánico y bahía seleccionados, y abre la orden en una sola operación.
+                </p>
+
+                <form method="POST" action="{{ url_for('orden_sin_cita') }}" novalidate data-gt-validate>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Vehículo</label>
+                            <select name="id_vehiculo" class="form-select" required>
+                                <option value="">Seleccionar vehículo</option>
+                                {% for v in vehiculos_activos %}
+                                <option value="{{ v.id_vehiculo }}">
+                                    {{ v.placa }} - {{ v.marca }} {{ v.modelo }} ({{ v.propietario }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback">Seleccioná un vehículo activo.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Mecánico asignado</label>
+                            <select name="id_mecanico" class="form-select" required>
+                                <option value="">Seleccionar mecánico</option>
+                                {% for m in mecanicos %}
+                                <option value="{{ m.id_mecanico }}">{{ m.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback">Seleccioná un mecánico.</div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Bahía de trabajo</label>
+                            <select name="id_bahia" class="form-select" required>
+                                <option value="">Seleccionar bahía</option>
+                                {% for b in bahias %}
+                                <option value="{{ b.id_bahia }}">Bahía {{ b.numero_bahia }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="invalid-feedback">Seleccioná una bahía.</div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Turno (hoy)</label>
+                            <select name="turno" class="form-select" required>
+                                <option value="MANANA" {% if turno_actual == 'MANANA' %}selected{% endif %}>Mañana</option>
+                                <option value="TARDE" {% if turno_actual == 'TARDE' %}selected{% endif %}>Tarde</option>
+                            </select>
+                            <div class="invalid-feedback">Seleccioná un turno.</div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Kilometraje de entrada</label>
+                            <input
+                                type="text"
+                                name="kilometraje"
+                                class="form-control gt-mono"
+                                inputmode="numeric"
+                                min="0"
+                                max="2147483647"
+                                maxlength="10"
+                                data-format="entero"
+                                placeholder="Ej. 85400"
+                                required>
+                            <div class="invalid-feedback">
+                                Ingresá un kilometraje válido (solo números enteros).
+                            </div>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Diagnóstico inicial</label>
+                            <textarea
+                                name="diagnostico"
+                                class="form-control"
+                                rows="3"
+                                placeholder="Hallazgos de inspección y diagnóstico técnico inicial"
+                                required></textarea>
+                            <div class="invalid-feedback">Ingresá el diagnóstico inicial.</div>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label">Observaciones</label>
+                            <textarea
+                                name="observaciones"
+                                class="form-control"
+                                rows="2"
+                                placeholder="Notas adicionales del cliente o estado de ingreso (opcional)"></textarea>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary mt-4">
+                        <i class="bi bi-lightning-charge"></i>
+                        Registrar ingreso sin cita y abrir orden
+                    </button>
+                </form>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -209,11 +370,19 @@
                                     PDF
                                 </a>
 
+                                {% if orden.estado == 'ENTREGADA' %}
+                                <a href="{{ url_for('pagos_orden', id_orden=orden.id_orden) }}"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-receipt"></i>
+                                    Pagos
+                                </a>
+                                {% else %}
                                 <a href="{{ url_for('pagos_orden', id_orden=orden.id_orden) }}"
                                    class="btn btn-sm btn-warning">
                                     <i class="bi bi-cash-coin"></i>
                                     Pago
                                 </a>
+                                {% endif %}
                             </div>
                         </td>
                     </tr>
