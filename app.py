@@ -24,6 +24,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import (
     SimpleDocTemplate,
+    Image,
     Paragraph,
     Spacer,
     Table,
@@ -34,6 +35,25 @@ from reportlab.platypus import (
 load_dotenv()
 
 app = Flask(__name__)
+
+
+def encabezado_taller_pdf(estilos):
+    logo = Image(
+        os.path.join(app.static_folder, "images", "logo-taller-mecanico.png"),
+        width=52,
+        height=52,
+        mask="auto"
+    )
+    titulo = Paragraph("TALLER MECÁNICO", estilos["Title"])
+    encabezado = Table([[logo, titulo]], colWidths=[64, 468])
+    encabezado.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0)
+    ]))
+    return encabezado
 
 
 # Conexión con PostgreSQL
@@ -1382,10 +1402,7 @@ def generar_detalle_pdf(id_orden):
     estilos = getSampleStyleSheet()
     contenido = []
 
-    contenido.append(Paragraph(
-        "TALLER MECÁNICO",
-        estilos["Title"]
-    ))
+    contenido.append(encabezado_taller_pdf(estilos))
 
     contenido.append(Paragraph(
         "DETALLE DE COBRO - DOCUMENTO NO FISCAL",
@@ -2300,10 +2317,7 @@ def pdf_documento_emitido(id_factura):
     contenido = []
 
     # Encabezado
-    contenido.append(Paragraph(
-        "TALLER MECÁNICO",
-        estilos["Title"]
-    ))
+    contenido.append(encabezado_taller_pdf(estilos))
 
     contenido.append(Paragraph(
         "DOCUMENTO INTERNO DE COBRO - NO FISCAL",
