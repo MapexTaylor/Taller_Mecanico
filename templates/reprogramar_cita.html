@@ -1,151 +1,122 @@
+{% extends 'base.html' %}
+{% from 'partials/macros.html' import plate_badge, status_badge %}
 
-<!DOCTYPE html>
-<html lang="es">
+{% block title %}Reprogramar Cita - Taller Mecánico{% endblock %}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
+{% block content %}
 
-    <title>Reprogramar Cita - Taller Mecánico</title>
+<div class="row justify-content-center">
+    <div class="col-lg-8">
 
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet">
-    {% include 'partials/brand_head.html' %}
-</head>
-
-<body class="bg-light">
-
-<nav class="navbar navbar-dark bg-dark p-3">
-    <div class="container">
-        {% include 'partials/brand.html' %}
-
-        <a href="/citas"
-           class="btn btn-outline-light">
-            Volver a citas
-        </a>
-    </div>
-</nav>
-
-<main class="container py-5">
-
-    <div class="row justify-content-center">
-        <div class="col-lg-7">
-
-            <h2>Reprogramar cita #{{ cita.id_cita }}</h2>
-
-            <p class="text-muted">
-                Modificar fecha y turno de la cita.
-            </p>
-
-            {% if error %}
-            <div class="alert alert-danger">
-                {{ error }}
+        <div class="gt-page-header">
+            <div>
+                <div class="gt-page-kicker">
+                    <i class="bi bi-calendar2-event"></i>
+                    Edición de Agenda
+                </div>
+                <h2 class="gt-page-title">Reprogramar cita #{{ cita.id_cita }}</h2>
+                <p class="gt-page-subtitle">
+                    Modificar fecha y turno de la cita.
+                </p>
             </div>
-            {% endif %}
 
-            <div class="card shadow-sm border-0 mt-4">
+            <a href="{{ url_for('gestionar_citas') }}" class="btn btn-outline-light">
+                <i class="bi bi-arrow-left"></i>
+                Volver a citas
+            </a>
+        </div>
 
-                <div class="card-body p-4">
+        {% if error %}
+        <div class="alert alert-danger mb-4">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
 
-                    <h5>Información actual</h5>
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5>
+                    <i class="bi bi-info-circle"></i>
+                    Información actual
+                </h5>
+                {{ status_badge(cita.estado) }}
+            </div>
 
-                    <p>
-                        <strong>Cliente:</strong>
-                        {{ cita.cliente }}
-                    </p>
+            <div class="card-body p-4">
+                <div class="gt-meta-grid">
+                    <div class="gt-meta-item">
+                        <div class="gt-meta-label">Cliente</div>
+                        <div class="gt-meta-value">{{ cita.cliente }}</div>
+                    </div>
 
-                    <p>
-                        <strong>Vehículo:</strong>
-                        {{ cita.marca }}
-                        {{ cita.modelo }}
-                        ({{ cita.placa }})
-                    </p>
+                    <div class="gt-meta-item">
+                        <div class="gt-meta-label">Vehículo</div>
+                        <div class="gt-meta-value d-flex align-items-center gap-2 flex-wrap">
+                            <span>{{ cita.marca }} {{ cita.modelo }}</span>
+                            {{ plate_badge(cita.placa) }}
+                        </div>
+                    </div>
 
-                    <p>
-                        <strong>Mecánico:</strong>
-                        {{ cita.mecanico }}
-                    </p>
+                    <div class="gt-meta-item">
+                        <div class="gt-meta-label">Mecánico</div>
+                        <div class="gt-meta-value">{{ cita.mecanico }}</div>
+                    </div>
 
-                    <p>
-                        <strong>Bahía:</strong>
-                        {{ cita.numero_bahia }}
-                    </p>
+                    <div class="gt-meta-item">
+                        <div class="gt-meta-label">Bahía</div>
+                        <div class="gt-meta-value gt-mono">Bahía {{ cita.numero_bahia }}</div>
+                    </div>
+                </div>
 
-                    <p>
-                        <strong>Estado:</strong>
-                        <span class="badge bg-primary">
-                            {{ cita.estado }}
-                        </span>
-                    </p>
+                <hr class="my-4">
 
-                    <hr>
+                <h5 class="gt-section-title mb-3">
+                    <i class="bi bi-clock"></i>
+                    Nueva programación
+                </h5>
 
-                    <h5 class="mt-4">
-                        Nueva programación
-                    </h5>
-
-                    <form method="POST">
-
-                        <label class="form-label mt-3">
-                            Fecha
-                        </label>
-
-                        <input type="date"
-                               name="fecha"
-                               class="form-control"
-                               min="{{ hoy }}"
-                               value="{{ fecha_seleccionada }}"
-                               required>
-
-                        <label class="form-label mt-3">
-                            Turno
-                        </label>
-
-                        <select name="turno"
-                                class="form-select"
-                                required>
-
-                            <option value="MANANA"
-                                {% if turno_seleccionado == 'MANANA' %}
-                                selected
-                                {% endif %}>
-                                Mañana
-                            </option>
-
-                            <option value="TARDE"
-                                {% if turno_seleccionado == 'TARDE' %}
-                                selected
-                                {% endif %}>
-                                Tarde
-                            </option>
-
-                        </select>
-
-                        <div class="d-flex gap-2 mt-4">
-
-                            <button type="submit"
-                                    class="btn btn-primary">
-                                Guardar cambios
-                            </button>
-
-                            <a href="/citas"
-                               class="btn btn-outline-secondary">
-                                Cancelar edición
-                            </a>
-
+                <form method="POST">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Fecha</label>
+                            <input type="date"
+                                   name="fecha"
+                                   class="form-control"
+                                   min="{{ hoy }}"
+                                   value="{{ fecha_seleccionada }}"
+                                   required>
                         </div>
 
-                    </form>
+                        <div class="col-md-6">
+                            <label class="form-label">Turno</label>
+                            <select name="turno" class="form-select" required>
+                                <option value="MANANA"
+                                    {% if turno_seleccionado == 'MANANA' %}selected{% endif %}>
+                                    Mañana
+                                </option>
+                                <option value="TARDE"
+                                    {% if turno_seleccionado == 'TARDE' %}selected{% endif %}>
+                                    Tarde
+                                </option>
+                            </select>
+                        </div>
+                    </div>
 
-                </div>
+                    <div class="d-flex gap-2 mt-4 flex-wrap">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-lg"></i>
+                            Guardar cambios
+                        </button>
+
+                        <a href="{{ url_for('gestionar_citas') }}" class="btn btn-outline-secondary">
+                            Cancelar edición
+                        </a>
+                    </div>
+                </form>
             </div>
-
         </div>
+
     </div>
+</div>
 
-</main>
-
-</body>
-</html>
+{% endblock %}
