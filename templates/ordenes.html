@@ -73,7 +73,7 @@
         </div>
         {% endif %}
 
-        <form method="POST">
+        <form method="POST" novalidate data-gt-validate>
             <div class="row g-3">
                 <div class="col-md-8">
                     <label class="form-label">Cita del vehículo</label>
@@ -85,6 +85,7 @@
                         </option>
                         {% endfor %}
                     </select>
+                    <div class="invalid-feedback">Seleccioná una cita para abrir la orden.</div>
                     {% if not citas_disponibles %}
                     <div class="form-text">
                         No hay citas pendientes de recepción para hoy o fechas anteriores.
@@ -95,13 +96,19 @@
                 <div class="col-md-4">
                     <label class="form-label">Kilometraje de entrada</label>
                     <input
-                        type="number"
+                        type="text"
                         name="kilometraje"
                         class="form-control gt-mono"
+                        inputmode="numeric"
                         min="0"
                         max="2147483647"
+                        maxlength="10"
+                        data-format="entero"
                         placeholder="Ej. 85400"
                         required>
+                    <div class="invalid-feedback">
+                        Ingresá un kilometraje válido (solo números enteros).
+                    </div>
                 </div>
 
                 <div class="col-md-12">
@@ -112,6 +119,9 @@
                         rows="3"
                         placeholder="Hallazgos de inspección y diagnóstico técnico inicial"
                         required></textarea>
+                    <div class="invalid-feedback">
+                        Ingresá el diagnóstico inicial.
+                    </div>
                 </div>
 
                 <div class="col-md-12">

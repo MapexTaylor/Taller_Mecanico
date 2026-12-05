@@ -121,7 +121,7 @@
             </div>
 
             <div class="card-body p-4">
-                <form method="POST">
+                <form method="POST" novalidate data-gt-validate>
                     <input type="hidden" name="tipo" value="servicio">
 
                     <div class="mb-3">
@@ -134,16 +134,22 @@
                             </option>
                             {% endfor %}
                         </select>
+                        <div class="invalid-feedback">Seleccioná un servicio.</div>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Cantidad</label>
-                        <input type="number"
+                        <input type="text"
                                name="cantidad"
                                class="form-control gt-mono"
+                               inputmode="numeric"
                                value="1"
                                min="1"
+                               max="999"
+                               maxlength="3"
+                               data-format="entero"
                                required>
+                        <div class="invalid-feedback">Ingresá una cantidad entera mayor o igual a 1.</div>
                     </div>
 
                     <button type="submit" class="btn btn-primary mt-2">
@@ -166,29 +172,36 @@
             </div>
 
             <div class="card-body p-4">
-                <form method="POST">
+                <form method="POST" novalidate data-gt-validate>
                     <input type="hidden" name="tipo" value="repuesto">
 
                     <div class="mb-3">
                         <label class="form-label">Repuesto</label>
-                        <select name="id_elemento" class="form-select" required>
+                        <select id="selectRepuesto" name="id_elemento" class="form-select" required>
                             <option value="">Seleccionar repuesto</option>
                             {% for r in repuestos %}
-                            <option value="{{ r.id_repuesto }}">
+                            <option value="{{ r.id_repuesto }}" data-stock="{{ r.stock }}">
                                 {{ r.nombre }} - L {{ r.precio_unitario }} (Stock: {{ r.stock }})
                             </option>
                             {% endfor %}
                         </select>
+                        <div class="invalid-feedback">Seleccioná un repuesto.</div>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Cantidad utilizada</label>
-                        <input type="number"
+                        <input type="text"
                                name="cantidad"
                                class="form-control gt-mono"
+                               inputmode="numeric"
                                value="1"
                                min="1"
+                               max="999"
+                               maxlength="3"
+                               data-format="entero"
+                               data-stock-select="#selectRepuesto"
                                required>
+                        <div class="invalid-feedback">Ingresá una cantidad válida dentro del stock disponible.</div>
                     </div>
 
                     <button type="submit" class="btn btn-primary mt-2">

@@ -75,7 +75,7 @@
                     Nueva programación
                 </h5>
 
-                <form method="POST">
+                <form method="POST" novalidate data-gt-validate>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label">Fecha</label>
@@ -85,6 +85,9 @@
                                    min="{{ hoy }}"
                                    value="{{ fecha_seleccionada }}"
                                    required>
+                            <div class="invalid-feedback">
+                                Seleccioná una fecha válida (hoy o posterior).
+                            </div>
                         </div>
 
                         <div class="col-md-6">
@@ -99,6 +102,7 @@
                                     Tarde
                                 </option>
                             </select>
+                            <div class="invalid-feedback">Seleccioná un turno.</div>
                         </div>
                     </div>
 

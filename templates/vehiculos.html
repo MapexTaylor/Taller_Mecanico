@@ -39,7 +39,7 @@
         </div>
         {% endif %}
 
-        <form method="POST">
+        <form method="POST" novalidate data-gt-validate>
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label">Propietario</label>
@@ -51,6 +51,9 @@
                         </option>
                         {% endfor %}
                     </select>
+                    <div class="invalid-feedback">
+                        Seleccioná un propietario.
+                    </div>
                 </div>
 
                 <div class="col-md-6">
@@ -58,9 +61,17 @@
                     <input type="text"
                            name="placa"
                            class="form-control gt-mono text-uppercase"
-                           maxlength="20"
-                           placeholder="Ej. HAA-1234"
+                           maxlength="8"
+                           pattern="^[A-Z]{3}-\d{4}$"
+                           data-format="placa-hn"
+                           placeholder="HAA-1234"
                            required>
+                    <div class="form-text">
+                        3 letras y 4 números; el guion se agrega automáticamente.
+                    </div>
+                    <div class="invalid-feedback">
+                        Ingresá una placa válida (ej. HAA-1234).
+                    </div>
                 </div>
 
                 <div class="col-md-6">
@@ -71,6 +82,9 @@
                            maxlength="50"
                            placeholder="Ej. Toyota"
                            required>
+                    <div class="invalid-feedback">
+                        Ingresá la marca del vehículo.
+                    </div>
                 </div>
 
                 <div class="col-md-6">
@@ -81,25 +95,45 @@
                            maxlength="50"
                            placeholder="Ej. Corolla"
                            required>
+                    <div class="invalid-feedback">
+                        Ingresá el modelo del vehículo.
+                    </div>
                 </div>
 
                 <div class="col-md-6">
                     <label class="form-label">Año</label>
-                    <input type="number"
+                    <input type="text"
                            name="anio"
-                           class="form-control"
-                           min="1900"
-                           max="2100"
+                           class="form-control gt-mono"
+                           inputmode="numeric"
+                           maxlength="4"
+                           pattern="^\d{4}$"
+                           data-format="anio"
                            placeholder="Ej. 2022">
+                    <div class="invalid-feedback">
+                        Ingresá un año válido de 4 dígitos (1900–2100).
+                    </div>
                 </div>
 
                 <div class="col-md-6">
-                    <label class="form-label">VIN (opcional)</label>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label class="form-label">VIN (opcional)</label>
+                        <span id="vinCounter" class="form-text gt-mono mt-0">0/17</span>
+                    </div>
                     <input type="text"
                            name="vin"
                            class="form-control gt-mono text-uppercase"
                            maxlength="17"
-                           placeholder="17 caracteres alfanuméricos">
+                           pattern="^[A-HJ-NPR-Z0-9]{17}$"
+                           data-format="vin"
+                           data-vin-counter="#vinCounter"
+                           placeholder="1HGCM82633A004352">
+                    <div class="form-text">
+                        17 caracteres alfanuméricos en mayúscula (sin I, O ni Q).
+                    </div>
+                    <div class="invalid-feedback">
+                        El VIN debe tener exactamente 17 caracteres válidos.
+                    </div>
                 </div>
             </div>
 

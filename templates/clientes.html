@@ -38,7 +38,7 @@
         </div>
         {% endif %}
 
-        <form method="POST" action="{{ url_for('clientes') }}">
+        <form method="POST" action="{{ url_for('clientes') }}" novalidate data-gt-validate>
             <div class="row g-3">
                 <div class="col-md-6">
                     <label class="form-label">Nombre completo</label>
@@ -46,20 +46,34 @@
                         type="text"
                         name="nombre"
                         class="form-control"
+                        minlength="2"
                         maxlength="100"
                         placeholder="Ej. Carlos Mendoza"
                         required>
+                    <div class="invalid-feedback">
+                        Ingresá el nombre completo del cliente.
+                    </div>
                 </div>
 
                 <div class="col-md-6">
                     <label class="form-label">Teléfono</label>
                     <input
-                        type="text"
+                        type="tel"
                         name="telefono"
-                        class="form-control"
-                        maxlength="20"
-                        placeholder="Ej. 9988-7766"
+                        class="form-control gt-mono"
+                        inputmode="numeric"
+                        maxlength="14"
+                        pattern="^\+504 \d{4}-\d{4}$"
+                        data-format="telefono-hn"
+                        placeholder="+504 9756-4515"
+                        autocomplete="tel"
                         required>
+                    <div class="form-text">
+                        El prefijo <span class="gt-mono">+504</span> y el guion se agregan automáticamente.
+                    </div>
+                    <div class="invalid-feedback">
+                        Ingresá un teléfono válido (ej. +504 9756-4515).
+                    </div>
                 </div>
 
                 <div class="col-md-6">
@@ -69,7 +83,12 @@
                         name="correo"
                         class="form-control"
                         maxlength="100"
-                        placeholder="cliente@correo.com">
+                        data-format="correo"
+                        placeholder="cliente@correo.com"
+                        autocomplete="email">
+                    <div class="invalid-feedback">
+                        Ingresá un correo electrónico válido (ej. cliente@correo.com).
+                    </div>
                 </div>
 
                 <div class="col-md-6">

@@ -102,18 +102,24 @@
     </div>
 
     <div class="card-body p-4">
-        <form method="POST">
+        <form method="POST" novalidate data-gt-validate>
             <div class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Monto del pago</label>
-                    <input type="number"
+                    <input type="text"
                            name="monto"
-                           step="0.01"
-                           min="0.01"
-                           max="{{ resumen.saldo }}"
+                           inputmode="decimal"
+                           data-format="monto"
+                           data-max-saldo="{{ resumen.saldo }}"
                            class="form-control gt-mono"
                            placeholder="0.00"
                            required>
+                    <div class="form-text">
+                        Máximo permitido: <span class="gt-mono">L {{ resumen.saldo }}</span> (hasta 2 decimales).
+                    </div>
+                    <div class="invalid-feedback">
+                        Ingresá un monto válido mayor que 0 y menor o igual al saldo pendiente.
+                    </div>
                 </div>
 
                 <div class="col-md-4">
@@ -124,6 +130,7 @@
                         <option value="TARJETA">Tarjeta</option>
                         <option value="TRANSFERENCIA">Transferencia</option>
                     </select>
+                    <div class="invalid-feedback">Seleccioná un método de pago.</div>
                 </div>
 
                 <div class="col-md-4">
