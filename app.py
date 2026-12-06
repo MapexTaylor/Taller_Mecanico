@@ -14,7 +14,7 @@ from flask import (
 from psycopg2.extras import RealDictCursor
 from dotenv import load_dotenv
 
-from datetime import date
+from datetime import date, datetime
 from io import BytesIO
 from decimal import Decimal, InvalidOperation
 from xml.sax.saxutils import escape
@@ -24,6 +24,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import (
     SimpleDocTemplate,
+    Image,
     Paragraph,
     Spacer,
     Table,
@@ -34,6 +35,25 @@ from reportlab.platypus import (
 load_dotenv()
 
 app = Flask(__name__)
+
+
+def encabezado_taller_pdf(estilos):
+    logo = Image(
+        os.path.join(app.static_folder, "images", "logo-taller-mecanico.png"),
+        width=52,
+        height=52,
+        mask="auto"
+    )
+    titulo = Paragraph("TALLER MECÁNICO", estilos["Title"])
+    encabezado = Table([[logo, titulo]], colWidths=[64, 468])
+    encabezado.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 0)
+    ]))
+    return encabezado
 
 
 # Conexión con PostgreSQL
@@ -62,14 +82,16 @@ def inicio():
             cursor.execute("""
                 SELECT
                     (SELECT COUNT(*)
-                     FROM taller.clientes) AS clientes,
+                     FROM taller.clientes
+                     WHERE activo = TRUE) AS clientes,
 
                     (SELECT COUNT(*)
-                     FROM taller.vehiculos) AS vehiculos,
+                     FROM taller.vehiculos
+                     WHERE activo = TRUE) AS vehiculos,
 
                     (SELECT COUNT(*)
                      FROM taller.citas
-                     WHERE estado = 'PROGRAMADA')
+                     WHERE estado IN ('PROGRAMADA', 'CONFIRMADA'))
                      AS citas,
 
                     (SELECT COUNT(*)
@@ -93,7 +115,7 @@ def inicio():
                     ON c.id_vehiculo = v.id_vehiculo
                 JOIN taller.clientes cl
                     ON v.id_cliente = cl.id_cliente
-                WHERE c.estado = 'PROGRAMADA'
+                WHERE c.estado IN ('PROGRAMADA', 'CONFIRMADA')
                   AND c.fecha >= CURRENT_DATE
                 ORDER BY c.fecha, c.turno
                 LIMIT 10;
@@ -163,9 +185,10 @@ def clientes():
                     nombre,
                     telefono,
                     correo,
-                    direccion
+                    direccion,
+                    activo
                 FROM taller.clientes
-                ORDER BY id_cliente DESC
+                ORDER BY activo DESC, id_cliente DESC
             """)
 
             lista_clientes = cursor.fetchall()
@@ -178,6 +201,72 @@ def clientes():
         clientes=lista_clientes,
         error=error
     )
+
+
+# Habilitar o deshabilitar un cliente (borrado lógico)
+@app.route("/clientes/<int:id_cliente>/estado", methods=["POST"])
+def cambiar_estado_cliente(id_cliente):
+
+    conexion = obtener_conexion()
+
+    try:
+        with conexion.cursor() as cursor:
+            cursor.execute("""
+                SELECT activo
+                FROM taller.clientes
+                WHERE id_cliente = %s
+                FOR UPDATE
+            """, (id_cliente,))
+
+            fila = cursor.fetchone()
+            if fila is None:
+                conexion.rollback()
+                return "Cliente no encontrado", 404
+
+            activo_actual = fila[0]
+
+            if activo_actual:
+                cursor.execute("""
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM taller.vehiculos v
+                        JOIN taller.citas c ON c.id_vehiculo = v.id_vehiculo
+                        LEFT JOIN taller.ordenes_trabajo o ON o.id_cita = c.id_cita
+                        WHERE v.id_cliente = %s
+                          AND (
+                              c.estado IN ('PROGRAMADA', 'CONFIRMADA', 'EN_PROCESO')
+                              OR o.estado IN ('ABIERTA', 'EN_PROCESO')
+                          )
+                    )
+                """, (id_cliente,))
+
+                if cursor.fetchone()[0]:
+                    conexion.rollback()
+                    return redirect(url_for(
+                        "clientes",
+                        resultado="tiene_pendientes"
+                    ))
+
+            nuevo_estado = not activo_actual
+            cursor.execute("""
+                UPDATE taller.clientes
+                SET activo = %s
+                WHERE id_cliente = %s
+            """, (nuevo_estado, id_cliente))
+
+        conexion.commit()
+        return redirect(url_for(
+            "clientes",
+            resultado="habilitado" if nuevo_estado else "deshabilitado"
+        ))
+
+    except psycopg2.Error:
+        conexion.rollback()
+        app.logger.exception("Error al cambiar estado de cliente")
+        return "No se pudo actualizar el estado del cliente", 500
+
+    finally:
+        conexion.close()
 
 
 # Módulo de gestión de vehículos
@@ -248,10 +337,11 @@ def vehiculos():
             cursor_factory=RealDictCursor
         ) as cursor:
 
-            # Clientes para el formulario
+            # Clientes activos para el formulario
             cursor.execute("""
                 SELECT id_cliente, nombre
                 FROM taller.clientes
+                WHERE activo = TRUE
                 ORDER BY nombre;
             """)
 
@@ -266,11 +356,12 @@ def vehiculos():
                     v.modelo,
                     v.anio,
                     v.vin,
+                    v.activo,
                     c.nombre AS propietario
                 FROM taller.vehiculos v
                 JOIN taller.clientes c
                     ON v.id_cliente = c.id_cliente
-                ORDER BY v.id_vehiculo DESC;
+                ORDER BY v.activo DESC, v.id_vehiculo DESC;
             """)
 
             lista_vehiculos = cursor.fetchall()
@@ -284,6 +375,71 @@ def vehiculos():
         clientes=lista_clientes,
         error=error
     )
+
+
+# Habilitar o deshabilitar un vehículo (borrado lógico)
+@app.route("/vehiculos/<int:id_vehiculo>/estado", methods=["POST"])
+def cambiar_estado_vehiculo(id_vehiculo):
+
+    conexion = obtener_conexion()
+
+    try:
+        with conexion.cursor() as cursor:
+            cursor.execute("""
+                SELECT activo
+                FROM taller.vehiculos
+                WHERE id_vehiculo = %s
+                FOR UPDATE
+            """, (id_vehiculo,))
+
+            fila = cursor.fetchone()
+            if fila is None:
+                conexion.rollback()
+                return "Vehículo no encontrado", 404
+
+            activo_actual = fila[0]
+
+            if activo_actual:
+                cursor.execute("""
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM taller.citas c
+                        LEFT JOIN taller.ordenes_trabajo o ON o.id_cita = c.id_cita
+                        WHERE c.id_vehiculo = %s
+                          AND (
+                              c.estado IN ('PROGRAMADA', 'CONFIRMADA', 'EN_PROCESO')
+                              OR o.estado IN ('ABIERTA', 'EN_PROCESO')
+                          )
+                    )
+                """, (id_vehiculo,))
+
+                if cursor.fetchone()[0]:
+                    conexion.rollback()
+                    return redirect(url_for(
+                        "vehiculos",
+                        resultado="tiene_pendientes"
+                    ))
+
+            nuevo_estado = not activo_actual
+            cursor.execute("""
+                UPDATE taller.vehiculos
+                SET activo = %s
+                WHERE id_vehiculo = %s
+            """, (nuevo_estado, id_vehiculo))
+
+        conexion.commit()
+        return redirect(url_for(
+            "vehiculos",
+            resultado="habilitado" if nuevo_estado else "deshabilitado"
+        ))
+
+    except psycopg2.Error:
+        conexion.rollback()
+        app.logger.exception("Error al cambiar estado de vehículo")
+        return "No se pudo actualizar el estado del vehículo", 500
+
+    finally:
+        conexion.close()
 
 
 # Módulo de agendamiento de citas
@@ -361,6 +517,11 @@ def gestionar_citas():
                             "La bahía ya está ocupada "
                             "en ese turno."
                         )
+                    elif indice == "uq_cita_vehiculo_turno":
+                        error = (
+                            "Este vehículo ya tiene una cita "
+                            "en esa fecha y turno."
+                        )
                     else:
                         error = "Ya existe un registro duplicado."
 
@@ -380,6 +541,8 @@ def gestionar_citas():
                 FROM taller.vehiculos v
                 JOIN taller.clientes cl
                     ON v.id_cliente = cl.id_cliente
+                WHERE v.activo = TRUE
+                  AND cl.activo = TRUE
                 ORDER BY cl.nombre, v.placa
             """)
             vehiculos = cursor.fetchall()
@@ -526,6 +689,8 @@ def reprogramar_cita(id_cita):
 
             fecha_texto = request.form.get("fecha", "")
             turno = request.form.get("turno", "")
+            id_mecanico = request.form.get("id_mecanico", "").strip()
+            id_bahia = request.form.get("id_bahia", "").strip()
 
             try:
                 nueva_fecha = date.fromisoformat(fecha_texto)
@@ -540,6 +705,9 @@ def reprogramar_cita(id_cita):
 
             elif turno not in ("MANANA", "TARDE"):
                 error = "Seleccioná un turno válido."
+
+            elif not id_mecanico.isdigit() or not id_bahia.isdigit():
+                error = "Seleccioná un mecánico y una bahía válidos."
 
             else:
                 try:
@@ -585,16 +753,19 @@ def reprogramar_cita(id_cita):
                                 )
 
                             else:
-                                # Mantener mecánico y bahía
-                                # Cambiar fecha y turno
+                                # Actualizar fecha, turno, mecánico y bahía
                                 cursor.execute("""
                                     UPDATE taller.citas
                                     SET fecha = %s,
-                                        turno = %s
+                                        turno = %s,
+                                        id_mecanico = %s,
+                                        id_bahia = %s
                                     WHERE id_cita = %s
                                 """, (
                                     nueva_fecha,
                                     turno,
+                                    int(id_mecanico),
+                                    int(id_bahia),
                                     id_cita
                                 ))
 
@@ -625,6 +796,12 @@ def reprogramar_cita(id_cita):
                             "en esa fecha y turno."
                         )
 
+                    elif indice == "uq_cita_vehiculo_turno":
+                        error = (
+                            "Este vehículo ya tiene otra cita "
+                            "en esa fecha y turno."
+                        )
+
                     else:
                         error = (
                             "Existe un conflicto con otra cita."
@@ -648,6 +825,8 @@ def reprogramar_cita(id_cita):
                     c.fecha,
                     c.turno,
                     c.estado,
+                    c.id_mecanico,
+                    c.id_bahia,
                     cl.nombre AS cliente,
                     v.placa,
                     v.marca,
@@ -668,6 +847,22 @@ def reprogramar_cita(id_cita):
 
             cita = cursor.fetchone()
 
+            cursor.execute("""
+                SELECT id_mecanico, nombre
+                FROM taller.mecanicos
+                WHERE activo = TRUE
+                ORDER BY nombre
+            """)
+            mecanicos = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT id_bahia, numero_bahia
+                FROM taller.bahias
+                WHERE activa = TRUE
+                ORDER BY numero_bahia
+            """)
+            bahias = cursor.fetchall()
+
         if cita is None:
             return "Cita no encontrada", 404
 
@@ -687,16 +882,28 @@ def reprogramar_cita(id_cita):
             turno_seleccionado = request.form.get(
                 "turno", ""
             )
+            mecanico_seleccionado = request.form.get(
+                "id_mecanico", str(cita["id_mecanico"])
+            )
+            bahia_seleccionada = request.form.get(
+                "id_bahia", str(cita["id_bahia"])
+            )
         else:
             fecha_seleccionada = cita["fecha"].isoformat()
             turno_seleccionado = cita["turno"]
+            mecanico_seleccionado = str(cita["id_mecanico"])
+            bahia_seleccionada = str(cita["id_bahia"])
 
         return render_template(
             "reprogramar_cita.html",
             cita=cita,
+            mecanicos=mecanicos,
+            bahias=bahias,
             error=error,
             fecha_seleccionada=fecha_seleccionada,
             turno_seleccionado=turno_seleccionado,
+            mecanico_seleccionado=mecanico_seleccionado,
+            bahia_seleccionada=bahia_seleccionada,
             hoy=date.today().isoformat()
         )
 
@@ -842,6 +1049,36 @@ def gestionar_ordenes():
 
             citas_disponibles = cursor.fetchall()
 
+            # Catálogos para ingreso sin cita (Walk-in)
+            cursor.execute("""
+                SELECT v.id_vehiculo, v.placa,
+                       v.marca, v.modelo,
+                       cl.nombre AS propietario
+                FROM taller.vehiculos v
+                JOIN taller.clientes cl
+                    ON v.id_cliente = cl.id_cliente
+                WHERE v.activo = TRUE
+                  AND cl.activo = TRUE
+                ORDER BY cl.nombre, v.placa
+            """)
+            vehiculos_activos = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT id_mecanico, nombre
+                FROM taller.mecanicos
+                WHERE activo = TRUE
+                ORDER BY nombre
+            """)
+            mecanicos = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT id_bahia, numero_bahia
+                FROM taller.bahias
+                WHERE activa = TRUE
+                ORDER BY numero_bahia
+            """)
+            bahias = cursor.fetchall()
+
             # Listar órdenes de trabajo existentes
             cursor.execute("""
                 SELECT
@@ -866,12 +1103,131 @@ def gestionar_ordenes():
 
             ordenes = cursor.fetchall()
 
+        turno_actual = "MANANA" if datetime.now().hour < 12 else "TARDE"
+
         return render_template(
             "ordenes.html",
             citas_disponibles=citas_disponibles,
+            vehiculos_activos=vehiculos_activos,
+            mecanicos=mecanicos,
+            bahias=bahias,
+            turno_actual=turno_actual,
             ordenes=ordenes,
             error=error
         )
+
+    finally:
+        conexion.close()
+
+
+# Recepción sin cita (Walk-in) en una sola transacción atómica
+@app.route("/ordenes/sin-cita", methods=["POST"])
+def orden_sin_cita():
+
+    id_vehiculo = request.form.get("id_vehiculo", "").strip()
+    id_mecanico = request.form.get("id_mecanico", "").strip()
+    id_bahia = request.form.get("id_bahia", "").strip()
+    turno = request.form.get("turno", "").strip()
+    kilometraje = request.form.get("kilometraje", "").strip()
+    diagnostico = request.form.get("diagnostico", "").strip()
+    observaciones = request.form.get("observaciones", "").strip()
+
+    if not all([
+        id_vehiculo.isdigit(),
+        id_mecanico.isdigit(),
+        id_bahia.isdigit(),
+        turno in ("MANANA", "TARDE"),
+        kilometraje.isdigit(),
+        diagnostico
+    ]) or int(kilometraje) > 2147483647:
+        return redirect(url_for(
+            "gestionar_ordenes",
+            resultado="datos_invalidos",
+            modo="sin_cita"
+        ))
+
+    conexion = obtener_conexion()
+
+    try:
+        with conexion.cursor() as cursor:
+            # Verificar que vehículo y propietario sigan activos
+            cursor.execute("""
+                SELECT v.activo AND cl.activo
+                FROM taller.vehiculos v
+                JOIN taller.clientes cl ON v.id_cliente = cl.id_cliente
+                WHERE v.id_vehiculo = %s
+            """, (int(id_vehiculo),))
+
+            fila = cursor.fetchone()
+            if not fila or not fila[0]:
+                conexion.rollback()
+                return redirect(url_for(
+                    "gestionar_ordenes",
+                    resultado="vehiculo_inactivo",
+                    modo="sin_cita"
+                ))
+
+            # 1. Crear la cita del día directamente EN_PROCESO
+            cursor.execute("""
+                INSERT INTO taller.citas
+                (id_vehiculo, id_mecanico, id_bahia,
+                 fecha, turno, motivo, estado)
+                VALUES (%s, %s, %s, CURRENT_DATE, %s, %s, 'EN_PROCESO')
+                RETURNING id_cita
+            """, (
+                int(id_vehiculo),
+                int(id_mecanico),
+                int(id_bahia),
+                turno,
+                "Ingreso sin cita (Walk-in)"
+            ))
+
+            id_cita = cursor.fetchone()[0]
+
+            # 2. Crear la orden de trabajo vinculada
+            cursor.execute("""
+                INSERT INTO taller.ordenes_trabajo
+                (id_cita, kilometraje_entrada,
+                 diagnostico, observaciones, estado)
+                VALUES (%s, %s, %s, %s, 'ABIERTA')
+                RETURNING id_orden
+            """, (
+                id_cita,
+                int(kilometraje),
+                diagnostico,
+                observaciones or None
+            ))
+
+            id_orden = cursor.fetchone()[0]
+
+        conexion.commit()
+        return redirect(url_for("detalle_orden", id_orden=id_orden))
+
+    except psycopg2.errors.UniqueViolation as e:
+        conexion.rollback()
+        indice = e.diag.constraint_name
+        if indice == "uq_cita_mecanico_turno":
+            codigo = "mecanico_ocupado"
+        elif indice == "uq_cita_bahia_turno":
+            codigo = "bahia_ocupada"
+        elif indice == "uq_cita_vehiculo_turno":
+            codigo = "vehiculo_ocupado"
+        else:
+            codigo = "conflicto_horario"
+        return redirect(url_for(
+            "gestionar_ordenes",
+            resultado=codigo,
+            modo="sin_cita"
+        ))
+
+    except psycopg2.Error:
+        conexion.rollback()
+        app.logger.exception("Error al registrar orden sin cita")
+        return redirect(url_for(
+            "gestionar_ordenes",
+            resultado="error_sin_cita",
+            modo="sin_cita"
+        ))
 
     finally:
         conexion.close()
@@ -1073,6 +1429,7 @@ def detalle_orden(id_orden):
                     stock
                 FROM taller.repuestos
                 WHERE stock > 0
+                  AND activo = TRUE
                 ORDER BY nombre
             """)
             repuestos = cursor.fetchall()
@@ -1080,6 +1437,7 @@ def detalle_orden(id_orden):
             # Servicios de esta orden
             cursor.execute("""
                 SELECT
+                    d.id_detalle_servicio,
                     s.nombre,
                     d.cantidad,
                     d.precio_aplicado,
@@ -1096,7 +1454,9 @@ def detalle_orden(id_orden):
             # Repuestos de esta orden
             cursor.execute("""
                 SELECT
+                    d.id_detalle_repuesto,
                     r.nombre,
+                    r.stock,
                     d.cantidad,
                     d.precio_aplicado,
                     d.cantidad * d.precio_aplicado
@@ -1155,6 +1515,92 @@ def detalle_orden(id_orden):
             error=error,
             factura_emitida=factura_emitida
         )
+
+    finally:
+        conexion.close()
+
+
+# Actualizar cantidad de un servicio o repuesto (sin eliminar registros)
+@app.route("/ordenes/<int:id_orden>/detalle/actualizar", methods=["POST"])
+def actualizar_detalle_orden(id_orden):
+
+    tipo = request.form.get("tipo", "")
+    id_detalle = request.form.get("id_detalle", "").strip()
+    cantidad = request.form.get("cantidad", "").strip()
+
+    if (
+        tipo not in ("servicio", "repuesto")
+        or not id_detalle.isdigit()
+        or not cantidad.isdigit()
+        or int(cantidad) <= 0
+        or int(cantidad) > 999
+    ):
+        return redirect(url_for(
+            "detalle_orden",
+            id_orden=id_orden,
+            resultado="cantidad_invalida"
+        ))
+
+    conexion = obtener_conexion()
+
+    try:
+        with conexion.cursor() as cursor:
+            cursor.execute("""
+                SELECT estado
+                FROM taller.ordenes_trabajo
+                WHERE id_orden = %s
+                FOR UPDATE
+            """, (id_orden,))
+
+            orden = cursor.fetchone()
+            if orden is None:
+                conexion.rollback()
+                return "Orden no encontrada", 404
+
+            if orden[0] not in ("ABIERTA", "EN_PROCESO"):
+                conexion.rollback()
+                return redirect(url_for(
+                    "detalle_orden",
+                    id_orden=id_orden,
+                    resultado="orden_cerrada"
+                ))
+
+            if tipo == "servicio":
+                cursor.execute("""
+                    UPDATE taller.detalle_servicios
+                    SET cantidad = %s
+                    WHERE id_detalle_servicio = %s
+                      AND id_orden = %s
+                """, (int(cantidad), int(id_detalle), id_orden))
+            else:
+                cursor.execute("""
+                    UPDATE taller.detalle_repuestos
+                    SET cantidad = %s
+                    WHERE id_detalle_repuesto = %s
+                      AND id_orden = %s
+                """, (int(cantidad), int(id_detalle), id_orden))
+
+        conexion.commit()
+        return redirect(url_for(
+            "detalle_orden",
+            id_orden=id_orden,
+            resultado="actualizado"
+        ))
+
+    except psycopg2.Error as e:
+        conexion.rollback()
+        if e.pgcode == "P0001" and "Stock insuficiente" in str(e):
+            return redirect(url_for(
+                "detalle_orden",
+                id_orden=id_orden,
+                resultado="stock_insuficiente"
+            ))
+        app.logger.exception("Error al actualizar cantidad en detalle")
+        return redirect(url_for(
+            "detalle_orden",
+            id_orden=id_orden,
+            resultado="error_actualizar"
+        ))
 
     finally:
         conexion.close()
@@ -1382,10 +1828,7 @@ def generar_detalle_pdf(id_orden):
     estilos = getSampleStyleSheet()
     contenido = []
 
-    contenido.append(Paragraph(
-        "TALLER MECÁNICO",
-        estilos["Title"]
-    ))
+    contenido.append(encabezado_taller_pdf(estilos))
 
     contenido.append(Paragraph(
         "DETALLE DE COBRO - DOCUMENTO NO FISCAL",
@@ -1719,11 +2162,20 @@ def pagos_orden(id_orden):
 
             lista_pagos = cursor.fetchall()
 
+            cursor.execute("""
+                SELECT id_factura, numero_interno, estado
+                FROM taller.facturas
+                WHERE id_orden = %s
+            """, (id_orden,))
+
+            factura_emitida = cursor.fetchone()
+
         return render_template(
             "pagos.html",
             orden=orden,
             resumen=resumen,
             pagos=lista_pagos,
+            factura_emitida=factura_emitida,
             error=error
         )
 
@@ -2300,10 +2752,7 @@ def pdf_documento_emitido(id_factura):
     contenido = []
 
     # Encabezado
-    contenido.append(Paragraph(
-        "TALLER MECÁNICO",
-        estilos["Title"]
-    ))
+    contenido.append(encabezado_taller_pdf(estilos))
 
     contenido.append(Paragraph(
         "DOCUMENTO INTERNO DE COBRO - NO FISCAL",
