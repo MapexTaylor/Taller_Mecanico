@@ -174,6 +174,7 @@
                     </tr>
                 </thead>
                 <tbody>
+                    
                     {% for cita in citas %}
                     <tr>
                         <td class="gt-mono text-info">#{{ cita.id_cita }}</td>
@@ -182,35 +183,79 @@
                         <td>{{ cita.mecanico }}</td>
                         <td class="gt-mono">Bahía {{ cita.numero_bahia }}</td>
                         <td class="gt-mono">{{ cita.fecha }}</td>
+
                         <td>
                             <span class="badge text-bg-dark border border-secondary-subtle">
                                 {{ cita.turno }}
                             </span>
                         </td>
-                        <td>{{ status_badge(cita.estado) }}</td>
+
+                        <!-- Estado de la cita -->
                         <td>
-                            {% if cita.estado in ['PROGRAMADA', 'CONFIRMADA'] %}
+                            {% if cita.estado == 'NO_ASISTIO' %}
+                                <span class="badge bg-danger">
+                                    <i class="bi bi-person-x"></i>
+                                    NO ASISTIÓ
+                                </span>
+
+                            {% elif cita.vencida %}
+                                <span class="badge bg-warning text-dark">
+                                    <i class="bi bi-exclamation-triangle"></i>
+                                    VENCIDA
+                                </span>
+
+                            {% else %}
+                                {{ status_badge(cita.estado) }}
+                            {% endif %}
+                        </td>
+
+                        <!-- Acciones disponibles -->
+                        <td>
+                            {% if cita.estado in ['PROGRAMADA', 'CONFIRMADA'] and cita.sin_orden %}
+
                             <div class="d-flex gap-2 flex-wrap">
+
+                                <!-- Reprogramar cita -->
                                 <a href="{{ url_for('reprogramar_cita', id_cita=cita.id_cita) }}"
-                                   class="btn btn-sm btn-outline-primary">
+                                class="btn btn-sm btn-outline-primary">
                                     <i class="bi bi-calendar2-event"></i>
                                     Reprogramar
                                 </a>
 
+                                <!-- Cancelar cita -->
                                 <form method="POST"
-                                      action="{{ url_for('cancelar_cita', id_cita=cita.id_cita) }}"
-                                      onsubmit="return confirm('¿Está seguro de cancelar esta cita?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    action="{{ url_for('cancelar_cita', id_cita=cita.id_cita) }}"
+                                    onsubmit="return confirm('¿Está seguro de cancelar esta cita?');">
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-danger">
                                         <i class="bi bi-x-circle"></i>
                                         Cancelar
                                     </button>
                                 </form>
+
+                                <!-- Marcar como No asistió -->
+                                {% if cita.vencida %}
+                                <form method="POST"
+                                    action="{{ url_for('marcar_no_asistio', id_cita=cita.id_cita) }}"
+                                    onsubmit="return confirm('¿Confirmar que el cliente no asistió a su cita?');">
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-warning">
+                                        <i class="bi bi-person-x"></i>
+                                        No asistió
+                                    </button>
+                                </form>
+                                {% endif %}
+
                             </div>
+
                             {% else %}
-                            <span class="text-muted small">Sin acciones</span>
+                                <span class="text-muted small">Sin acciones</span>
                             {% endif %}
                         </td>
                     </tr>
+
                     {% else %}
                     <tr>
                         <td colspan="9" class="gt-empty">
@@ -219,6 +264,7 @@
                         </td>
                     </tr>
                     {% endfor %}
+
                 </tbody>
             </table>
         </div>

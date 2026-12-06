@@ -29,6 +29,46 @@
     </div>
 </div>
 
+
+<!-- Alerta de citas vencidas -->
+{% if datos.citas_vencidas > 0 %}
+
+<div class="alert alert-warning d-flex
+            justify-content-between align-items-center
+            flex-wrap gap-3 mt-3 mb-4"
+     role="alert">
+
+    <div>
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+
+        <strong>
+            {{ datos.citas_vencidas }}
+            cita(s) vencida(s)
+        </strong>
+
+        <span>
+            pendiente(s) de revisión.
+        </span>
+
+        <div class="small mt-1">
+            Revisá si el cliente asistió,
+            necesita reprogramar o no se presentó.
+        </div>
+    </div>
+
+    <a href="{{ url_for('gestionar_citas') }}"
+       class="btn btn-sm btn-outline-dark">
+
+        <i class="bi bi-calendar-check me-1"></i>
+        Revisar citas
+
+    </a>
+
+</div>
+
+{% endif %}
+
+
 <!-- Estadísticas KPI -->
 <div class="row g-3">
     {% for titulo, valor, icono, tono in [
