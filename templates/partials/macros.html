@@ -1,0 +1,19 @@
+{% macro plate_badge(placa) -%}
+<span class="gt-plate">{{ placa }}</span>
+{%- endmacro %}
+
+{% macro status_badge(estado) -%}
+{% set e = (estado or '')|upper %}
+{% if e in ['FINALIZADA', 'ENTREGADA', 'COMPLETADA', 'PAGADA', 'EMITIDA'] %}
+    {% set tone = 'emerald' %}
+{% elif e in ['EN_PROCESO', 'PROGRAMADA', 'CONFIRMADA', 'ABIERTA', 'PENDIENTE'] %}
+    {% set tone = 'cyan' if e in ['PROGRAMADA', 'CONFIRMADA', 'ABIERTA'] else 'amber' %}
+{% elif e in ['CANCELADA', 'ANULADA'] %}
+    {% set tone = 'red' %}
+{% else %}
+    {% set tone = 'slate' %}
+{% endif %}
+<span class="gt-status gt-status--{{ tone }}">
+    {{ estado | replace('_', ' ') }}
+</span>
+{%- endmacro %}
