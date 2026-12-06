@@ -78,27 +78,38 @@ def inicio():
             cursor_factory=RealDictCursor
         ) as cursor:
 
+            
             # Estadísticas generales
             cursor.execute("""
                 SELECT
                     (SELECT COUNT(*)
-                     FROM taller.clientes
-                     WHERE activo = TRUE) AS clientes,
+                    FROM taller.clientes
+                    WHERE activo = TRUE) AS clientes,
 
                     (SELECT COUNT(*)
-                     FROM taller.vehiculos
-                     WHERE activo = TRUE) AS vehiculos,
+                    FROM taller.vehiculos
+                    WHERE activo = TRUE) AS vehiculos,
 
                     (SELECT COUNT(*)
-                     FROM taller.citas
-                     WHERE estado IN ('PROGRAMADA', 'CONFIRMADA'))
-                     AS citas,
+                    FROM taller.citas
+                    WHERE estado IN ('PROGRAMADA', 'CONFIRMADA')
+                    AND fecha >= CURRENT_DATE) AS citas,
 
                     (SELECT COUNT(*)
-                     FROM taller.ordenes_trabajo
-                     WHERE estado IN ('ABIERTA', 'EN_PROCESO'))
-                     AS ordenes;
+                    FROM taller.citas
+                    WHERE estado IN ('PROGRAMADA', 'CONFIRMADA')
+                    AND fecha < CURRENT_DATE) AS citas_vencidas,
+
+                    (SELECT COUNT(*)
+                    FROM taller.citas
+                    WHERE estado = 'NO_ASISTIO') AS citas_no_asistio,
+
+                    (SELECT COUNT(*)
+                    FROM taller.ordenes_trabajo
+                    WHERE estado IN ('ABIERTA', 'EN_PROCESO'))
+                    AS ordenes;
             """)
+
 
             estadisticas = cursor.fetchone()
 
@@ -573,7 +584,18 @@ def gestionar_citas():
                     c.fecha,
                     c.turno,
                     c.motivo,
-                    c.estado
+                    c.estado,
+
+                    (c.fecha < CURRENT_DATE
+                    AND c.estado IN ('PROGRAMADA', 'CONFIRMADA'))
+                    AS vencida,
+
+                    NOT EXISTS (
+                        SELECT 1
+                        FROM taller.ordenes_trabajo o
+                        WHERE o.id_cita = c.id_cita
+                    ) AS sin_orden
+
                 FROM taller.citas c
                 JOIN taller.vehiculos v
                     ON c.id_vehiculo = v.id_vehiculo
@@ -674,6 +696,78 @@ def cancelar_cita(id_cita):
     finally:
         conexion.close()
 
+
+# Marcar una cita vencida como NO_ASISTIO
+@app.route("/citas/<int:id_cita>/no-asistio", methods=["POST"])
+def marcar_no_asistio(id_cita):
+
+    conexion = obtener_conexion()
+
+    try:
+        with conexion.cursor() as cursor:
+
+            # Bloquear la cita mientras se actualiza
+            cursor.execute("""
+                SELECT
+                    estado,
+                    fecha < CURRENT_DATE AS vencida
+                FROM taller.citas
+                WHERE id_cita = %s
+                FOR UPDATE
+            """, (id_cita,))
+
+            cita = cursor.fetchone()
+
+            if cita is None:
+                conexion.rollback()
+                return "Cita no encontrada", 404
+
+            estado, vencida = cita
+
+            # Solo citas pendientes con fecha pasada
+            if estado not in ("PROGRAMADA", "CONFIRMADA") or not vencida:
+                conexion.rollback()
+                return redirect(url_for(
+                    "gestionar_citas",
+                    resultado="no_asistio_invalido"
+                ))
+
+            # No permitirlo si ya existe una orden
+            cursor.execute("""
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM taller.ordenes_trabajo
+                    WHERE id_cita = %s
+                )
+            """, (id_cita,))
+
+            if cursor.fetchone()[0]:
+                conexion.rollback()
+                return redirect(url_for(
+                    "gestionar_citas",
+                    resultado="tiene_orden"
+                ))
+
+            cursor.execute("""
+                UPDATE taller.citas
+                SET estado = 'NO_ASISTIO'
+                WHERE id_cita = %s
+            """, (id_cita,))
+
+        conexion.commit()
+
+        return redirect(url_for(
+            "gestionar_citas",
+            resultado="no_asistio"
+        ))
+
+    except psycopg2.Error:
+        conexion.rollback()
+        app.logger.exception("Error al marcar cita como NO_ASISTIO")
+        return "No se pudo actualizar la cita", 500
+
+    finally:
+        conexion.close()
 
 
 # Reprogramar una cita
