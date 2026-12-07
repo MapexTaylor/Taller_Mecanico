@@ -36,6 +36,9 @@ load_dotenv()
 
 app = Flask(__name__)
 
+from reportes import bp_reportes
+app.register_blueprint(bp_reportes)
+
 
 def encabezado_taller_pdf(estilos):
     logo = Image(
