@@ -200,31 +200,56 @@
                             <span class="gt-status gt-status--slate">Inactivo</span>
                             {% endif %}
                         </td>
+                        
                         <td>
                             <div class="d-flex gap-2 flex-wrap">
+
+                                <!-- Ver historial del vehículo -->
                                 <a href="{{ url_for('historial_vehiculo', id_vehiculo=vehiculo.id_vehiculo) }}"
-                                   class="btn btn-sm btn-outline-primary">
+                                class="btn btn-sm btn-outline-info">
                                     <i class="bi bi-clock-history"></i>
                                     Historial
                                 </a>
 
+                                <!-- Editar vehículo -->
+                                <a href="{{ url_for('editar_vehiculo', id_vehiculo=vehiculo.id_vehiculo) }}"
+                                class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-pencil-square"></i>
+                                    Editar
+                                </a>
+
+                                <!-- Habilitar o deshabilitar vehículo -->
+                                {% if vehiculo.activo %}
+
                                 <form method="POST"
-                                      action="{{ url_for('cambiar_estado_vehiculo', id_vehiculo=vehiculo.id_vehiculo) }}"
-                                      onsubmit="return confirm('¿{{ 'Deshabilitar' if vehiculo.activo else 'Habilitar' }} este vehículo?');">
-                                    {% if vehiculo.activo %}
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    action="{{ url_for('cambiar_estado_vehiculo', id_vehiculo=vehiculo.id_vehiculo) }}"
+                                    onsubmit="return confirm('¿Deshabilitar este vehículo?');">
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-secondary">
                                         <i class="bi bi-slash-circle"></i>
                                         Deshabilitar
                                     </button>
-                                    {% else %}
-                                    <button type="submit" class="btn btn-sm btn-outline-success">
+                                </form>
+
+                                {% else %}
+
+                                <form method="POST"
+                                    action="{{ url_for('cambiar_estado_vehiculo', id_vehiculo=vehiculo.id_vehiculo) }}"
+                                    onsubmit="return confirm('¿Habilitar este vehículo?');">
+
+                                    <button type="submit"
+                                            class="btn btn-sm btn-outline-success">
                                         <i class="bi bi-check-circle"></i>
                                         Habilitar
                                     </button>
-                                    {% endif %}
                                 </form>
+
+                                {% endif %}
+
                             </div>
                         </td>
+
                     </tr>
                     {% else %}
                     <tr>

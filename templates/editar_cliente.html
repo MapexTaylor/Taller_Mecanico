@@ -1,0 +1,122 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Editar Cliente - Taller Mecánico{% endblock %}
+
+{% block content %}
+
+<div class="gt-page-header">
+    <div>
+        <div class="gt-page-kicker">
+            <i class="bi bi-person-gear"></i>
+            DIRECTORIO
+        </div>
+
+        <h2 class="gt-page-title">
+            Editar Cliente
+        </h2>
+
+        <p class="gt-page-subtitle">
+            Actualización de información del cliente.
+        </p>
+    </div>
+
+    <a href="{{ url_for('clientes') }}"
+       class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i>
+        Volver a clientes
+    </a>
+</div>
+
+<div class="card shadow-sm border-0">
+
+    <div class="card-header bg-white py-3">
+        <strong>
+            <i class="bi bi-pencil-square me-2"></i>
+            Modificar datos del cliente #{{ cliente.id_cliente }}
+        </strong>
+    </div>
+
+    <div class="card-body p-4">
+
+        {% if error %}
+        <div class="alert alert-danger">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="POST"
+              action="{{ url_for('editar_cliente', id_cliente=cliente.id_cliente) }}">
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Nombre completo
+                    </label>
+
+                    <input type="text"
+                           name="nombre"
+                           class="form-control"
+                           value="{{ cliente.nombre }}"
+                           required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Teléfono
+                    </label>
+
+                    <input type="text"
+                           name="telefono"
+                           class="form-control"
+                           value="{{ cliente.telefono }}"
+                           required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Correo electrónico
+                    </label>
+
+                    <input type="email"
+                           name="correo"
+                           class="form-control"
+                           value="{{ cliente.correo or '' }}">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Dirección
+                    </label>
+
+                    <input type="text"
+                           name="direccion"
+                           class="form-control"
+                           value="{{ cliente.direccion or '' }}">
+                </div>
+
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+
+                <button type="submit"
+                        class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i>
+                    Guardar cambios
+                </button>
+
+                <a href="{{ url_for('clientes') }}"
+                   class="btn btn-outline-secondary">
+                    Cancelar
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

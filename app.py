@@ -217,6 +217,98 @@ def clientes():
     )
 
 
+# Editar información de un cliente
+@app.route("/clientes/<int:id_cliente>/editar", methods=["GET", "POST"])
+def editar_cliente(id_cliente):
+
+    error = None
+    conexion = obtener_conexion()
+
+    try:
+        with conexion.cursor(
+            cursor_factory=RealDictCursor
+        ) as cursor:
+
+            cursor.execute("""
+                SELECT
+                    id_cliente,
+                    nombre,
+                    telefono,
+                    correo,
+                    direccion,
+                    activo
+                FROM taller.clientes
+                WHERE id_cliente = %s
+            """, (id_cliente,))
+
+            cliente = cursor.fetchone()
+
+        if cliente is None:
+            return "Cliente no encontrado", 404
+
+        if request.method == "POST":
+
+            nombre = request.form.get("nombre", "").strip()
+            telefono = request.form.get("telefono", "").strip()
+            correo = request.form.get("correo", "").strip() or None
+            direccion = request.form.get("direccion", "").strip() or None
+
+            if not nombre or not telefono:
+                error = "El nombre y el teléfono son obligatorios."
+
+            else:
+                try:
+                    with conexion.cursor() as cursor:
+
+                        cursor.execute("""
+                            UPDATE taller.clientes
+                            SET nombre = %s,
+                                telefono = %s,
+                                correo = %s,
+                                direccion = %s
+                            WHERE id_cliente = %s
+                            RETURNING id_cliente
+                        """, (
+                            nombre,
+                            telefono,
+                            correo,
+                            direccion,
+                            id_cliente
+                        ))
+
+                        if cursor.fetchone() is None:
+                            conexion.rollback()
+                            return "Cliente no encontrado", 404
+
+                    conexion.commit()
+
+                    return redirect(url_for(
+                        "clientes",
+                        resultado="cliente_actualizado"
+                    ))
+
+                except psycopg2.Error:
+                    conexion.rollback()
+                    app.logger.exception("Error al editar cliente")
+                    error = "No se pudo actualizar el cliente."
+
+            cliente.update({
+                "nombre": nombre,
+                "telefono": telefono,
+                "correo": correo,
+                "direccion": direccion
+            })
+
+        return render_template(
+            "editar_cliente.html",
+            cliente=cliente,
+            error=error
+        )
+
+    finally:
+        conexion.close()
+
+
 # Habilitar o deshabilitar un cliente (borrado lógico)
 @app.route("/clientes/<int:id_cliente>/estado", methods=["POST"])
 def cambiar_estado_cliente(id_cliente):
@@ -389,6 +481,120 @@ def vehiculos():
         clientes=lista_clientes,
         error=error
     )
+
+
+# Editar información de un vehículo
+@app.route("/vehiculos/<int:id_vehiculo>/editar", methods=["GET", "POST"])
+def editar_vehiculo(id_vehiculo):
+
+    error = None
+    conexion = obtener_conexion()
+
+    try:
+        with conexion.cursor(
+            cursor_factory=RealDictCursor
+        ) as cursor:
+
+            cursor.execute("""
+                SELECT
+                    v.id_vehiculo,
+                    v.id_cliente,
+                    v.placa,
+                    v.marca,
+                    v.modelo,
+                    v.anio,
+                    v.vin,
+                    v.activo,
+                    c.nombre AS propietario
+                FROM taller.vehiculos v
+                JOIN taller.clientes c
+                    ON v.id_cliente = c.id_cliente
+                WHERE v.id_vehiculo = %s
+            """, (id_vehiculo,))
+
+            vehiculo = cursor.fetchone()
+
+        if vehiculo is None:
+            return "Vehículo no encontrado", 404
+
+        if request.method == "POST":
+
+            placa = request.form.get("placa", "").strip().upper()
+            marca = request.form.get("marca", "").strip()
+            modelo = request.form.get("modelo", "").strip()
+            anio = request.form.get("anio", "").strip()
+            vin = request.form.get("vin", "").strip().upper() or None
+
+            if not placa or not marca or not modelo:
+                error = "La placa, marca y modelo son obligatorios."
+
+            elif anio and (
+                not anio.isdigit()
+                or not 1900 <= int(anio) <= 2100
+            ):
+                error = "Ingresá un año válido."
+
+            elif vin and len(vin) != 17:
+                error = "El VIN debe contener 17 caracteres."
+
+            else:
+                try:
+                    with conexion.cursor() as cursor:
+
+                        cursor.execute("""
+                            UPDATE taller.vehiculos
+                            SET placa = %s,
+                                marca = %s,
+                                modelo = %s,
+                                anio = %s,
+                                vin = %s
+                            WHERE id_vehiculo = %s
+                            RETURNING id_vehiculo
+                        """, (
+                            placa,
+                            marca,
+                            modelo,
+                            int(anio) if anio else None,
+                            vin,
+                            id_vehiculo
+                        ))
+
+                        if cursor.fetchone() is None:
+                            conexion.rollback()
+                            return "Vehículo no encontrado", 404
+
+                    conexion.commit()
+
+                    return redirect(url_for(
+                        "vehiculos",
+                        resultado="vehiculo_actualizado"
+                    ))
+
+                except psycopg2.errors.UniqueViolation:
+                    conexion.rollback()
+                    error = "La placa o el VIN ya están registrados."
+
+                except psycopg2.Error:
+                    conexion.rollback()
+                    app.logger.exception("Error al editar vehículo")
+                    error = "No se pudo actualizar el vehículo."
+
+            vehiculo.update({
+                "placa": placa,
+                "marca": marca,
+                "modelo": modelo,
+                "anio": anio,
+                "vin": vin
+            })
+
+        return render_template(
+            "editar_vehiculo.html",
+            vehiculo=vehiculo,
+            error=error
+        )
+
+    finally:
+        conexion.close()
 
 
 # Habilitar o deshabilitar un vehículo (borrado lógico)

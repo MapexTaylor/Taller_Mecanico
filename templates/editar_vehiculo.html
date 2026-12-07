@@ -1,0 +1,136 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Editar Vehículo - Taller Mecánico{% endblock %}
+
+{% block content %}
+
+<div class="gt-page-header">
+    <div>
+        <div class="gt-page-kicker">
+            <i class="bi bi-car-front"></i>
+            PARQUE VEHICULAR
+        </div>
+
+        <h2 class="gt-page-title">Editar Vehículo</h2>
+
+        <p class="gt-page-subtitle">
+            Actualización de información del vehículo.
+        </p>
+    </div>
+
+    <a href="{{ url_for('vehiculos') }}"
+       class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i>
+        Volver a vehículos
+    </a>
+</div>
+
+<div class="card shadow-sm">
+
+    <div class="card-header">
+        <h5>
+            <i class="bi bi-pencil-square"></i>
+            Modificar vehículo #{{ vehiculo.id_vehiculo }}
+        </h5>
+    </div>
+
+    <div class="card-body p-4">
+
+        {% if error %}
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="POST"
+              action="{{ url_for('editar_vehiculo', id_vehiculo=vehiculo.id_vehiculo) }}">
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label class="form-label">
+                        Propietario
+                    </label>
+                    <input type="text"
+                           class="form-control"
+                           value="{{ vehiculo.propietario }}"
+                           disabled>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Placa</label>
+                    <input type="text"
+                           name="placa"
+                           class="form-control gt-mono"
+                           maxlength="15"
+                           value="{{ vehiculo.placa }}"
+                           required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Marca</label>
+                    <input type="text"
+                           name="marca"
+                           class="form-control"
+                           maxlength="60"
+                           value="{{ vehiculo.marca }}"
+                           required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Modelo</label>
+                    <input type="text"
+                           name="modelo"
+                           class="form-control"
+                           maxlength="60"
+                           value="{{ vehiculo.modelo }}"
+                           required>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Año</label>
+                    <input type="number"
+                           name="anio"
+                           class="form-control"
+                           min="1900"
+                           max="2100"
+                           value="{{ vehiculo.anio or '' }}">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">VIN</label>
+                    <input type="text"
+                           name="vin"
+                           class="form-control gt-mono"
+                           maxlength="17"
+                           value="{{ vehiculo.vin or '' }}">
+                    <div class="form-text">
+                        Opcional. Si se ingresa, debe tener 17 caracteres.
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+
+                <button type="submit"
+                        class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i>
+                    Guardar cambios
+                </button>
+
+                <a href="{{ url_for('vehiculos') }}"
+                   class="btn btn-outline-secondary">
+                    Cancelar
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}
