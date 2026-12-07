@@ -1,9 +1,11 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import plate_badge %}
+{% from 'partials/macros.html' import plate_badge, boton_nuevo, formulario_registro %}
 
 {% block title %}Pagos Orden #{{ orden.id_orden }} - Taller Mecánico{% endblock %}
 
 {% block content %}
+{% set permite_pago = resumen.saldo > 0 and orden.estado in ['ABIERTA', 'EN_PROCESO', 'FINALIZADA'] %}
+{% set formulario_abierto = error|default(false) %}
 
 <div class="gt-page-header">
     <div>
@@ -20,6 +22,9 @@
     </div>
 
     <div class="d-flex gap-2 flex-wrap">
+        {% if permite_pago %}
+        {{ boton_nuevo('nuevo-pago', formulario_abierto, 'Nuevo pago') }}
+        {% endif %}
         <a href="{{ url_for('gestionar_ordenes') }}" class="btn btn-outline-light">
             <i class="bi bi-arrow-left"></i>
             Volver a órdenes
@@ -92,15 +97,9 @@
     </div>
 </div>
 
-{% if resumen.saldo > 0 and orden.estado in ['ABIERTA', 'EN_PROCESO', 'FINALIZADA'] %}
-<div class="card mt-4">
-    <div class="card-header">
-        <h5>
-            <i class="bi bi-credit-card"></i>
-            Registrar nuevo pago
-        </h5>
-    </div>
-
+{% if permite_pago %}
+<div class="mt-4">
+{% call formulario_registro('nuevo-pago', 'Registrar nuevo pago', 'bi-credit-card', formulario_abierto) %}
     <div class="card-body p-4">
         <form method="POST" novalidate data-gt-validate>
             <div class="row g-3">
@@ -149,6 +148,7 @@
             </button>
         </form>
     </div>
+{% endcall %}
 </div>
 {% elif resumen.saldo == 0 and resumen.total > 0 %}
 <div class="alert alert-success mt-4 d-flex justify-content-between align-items-center flex-wrap gap-3">

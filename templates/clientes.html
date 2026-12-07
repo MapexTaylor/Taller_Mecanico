@@ -1,9 +1,10 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import status_badge %}
+{% from 'partials/macros.html' import status_badge, boton_nuevo, formulario_registro %}
 
 {% block title %}Clientes - Taller Mecánico{% endblock %}
 
 {% block content %}
+{% set formulario_abierto = error|default(false) %}
 
 <div class="gt-page-header">
     <div>
@@ -17,10 +18,13 @@
         </p>
     </div>
 
-    <a class="btn btn-outline-light" href="{{ url_for('inicio') }}">
-        <i class="bi bi-arrow-left"></i>
-        Volver al panel
-    </a>
+    <div class="d-flex gap-2 flex-wrap">
+        {{ boton_nuevo('nuevo-cliente', formulario_abierto, 'Nuevo cliente') }}
+        <a class="btn btn-outline-light" href="{{ url_for('inicio') }}">
+            <i class="bi bi-arrow-left"></i>
+            Volver al panel
+        </a>
+    </div>
 </div>
 
 {% set resultado = request.args.get('resultado') %}
@@ -41,14 +45,7 @@
 </div>
 {% endif %}
 
-<div class="card">
-    <div class="card-header">
-        <h5>
-            <i class="bi bi-person-plus"></i>
-            Registrar nuevo cliente
-        </h5>
-    </div>
-
+{% call formulario_registro('nuevo-cliente', 'Registrar nuevo cliente', 'bi-person-plus', formulario_abierto) %}
     <div class="card-body p-4">
         {% if error %}
         <div class="alert alert-danger">
@@ -127,7 +124,7 @@
             </button>
         </form>
     </div>
-</div>
+{% endcall %}
 
 <div class="card mt-4">
     <div class="card-header">

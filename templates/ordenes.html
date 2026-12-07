@@ -1,9 +1,11 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import plate_badge, status_badge %}
+{% from 'partials/macros.html' import plate_badge, status_badge, boton_nuevo, formulario_registro %}
 
 {% block title %}Órdenes de Trabajo - Taller Mecánico{% endblock %}
 
 {% block content %}
+{% set modo_sin_cita = request.args.get('modo') == 'sin_cita' %}
+{% set formulario_abierto = error|default(false) or modo_sin_cita %}
 
 <div class="gt-page-header">
     <div>
@@ -17,10 +19,13 @@
         </p>
     </div>
 
-    <a class="btn btn-outline-light" href="{{ url_for('inicio') }}">
-        <i class="bi bi-arrow-left"></i>
-        Volver al panel
-    </a>
+    <div class="d-flex gap-2 flex-wrap">
+        {{ boton_nuevo('nueva-orden', formulario_abierto, 'Nueva orden de trabajo') }}
+        <a class="btn btn-outline-light" href="{{ url_for('inicio') }}">
+            <i class="bi bi-arrow-left"></i>
+            Volver al panel
+        </a>
+    </div>
 </div>
 
 {% set resultado = request.args.get('resultado') %}
@@ -82,16 +87,9 @@
 </div>
 {% endif %}
 
-{% set modo_sin_cita = request.args.get('modo') == 'sin_cita' %}
-
-<div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <h5>
-            <i class="bi bi-clipboard-plus"></i>
-            Registrar recepción del vehículo
-        </h5>
-
-        <ul class="nav nav-pills gap-1" role="tablist">
+{% call formulario_registro('nueva-orden', 'Registrar recepción del vehículo', 'bi-clipboard-plus', formulario_abierto) %}
+    <div class="card-body p-4">
+        <ul class="nav nav-pills gap-1 mb-4" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link py-1 px-3 {{ '' if modo_sin_cita else 'active' }}"
                         id="tab-con-cita"
@@ -115,9 +113,6 @@
                 </button>
             </li>
         </ul>
-    </div>
-
-    <div class="card-body p-4">
         {% if error %}
         <div class="alert alert-danger">
             <i class="bi bi-exclamation-triangle-fill"></i>
@@ -304,7 +299,7 @@
             </div>
         </div>
     </div>
-</div>
+{% endcall %}
 
 <div class="card mt-4">
     <div class="card-header">

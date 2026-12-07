@@ -1,9 +1,12 @@
 {% extends 'base.html' %}
-{% from 'partials/macros.html' import plate_badge, status_badge %}
+{% from 'partials/macros.html' import plate_badge, status_badge, boton_nuevo, formulario_registro %}
 
 {% block title %}Detalle de Orden #{{ orden.id_orden }} - Taller Mecánico{% endblock %}
 
 {% block content %}
+{% set permite_detalle = orden.estado in ['ABIERTA', 'EN_PROCESO'] %}
+{% set servicio_abierto = error|default(false) and request.form.get('tipo') == 'servicio' %}
+{% set repuesto_abierto = error|default(false) and request.form.get('tipo') == 'repuesto' %}
 
 <div class="gt-page-header">
     <div>
@@ -126,120 +129,59 @@
 </div>
 {% endif %}
 
-{% if orden.estado in ['ABIERTA', 'EN_PROCESO'] %}
-<div class="row g-4 mt-1">
-    <!-- Agregar servicio -->
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <h5>
-                    <i class="bi bi-tools"></i>
-                    Agregar servicio
-                </h5>
+{% if permite_detalle %}
+{% call formulario_registro('nuevo-servicio', 'Agregar servicio', 'bi-tools', servicio_abierto) %}
+    <div class="card-body p-4">
+        <form method="POST" novalidate data-gt-validate>
+            <input type="hidden" name="tipo" value="servicio">
+
+            <div class="mb-3">
+                <label class="form-label">Servicio</label>
+                <select name="id_elemento" class="form-select" required>
+                    <option value="">Seleccionar servicio</option>
+                    {% for s in servicios %}
+                    <option value="{{ s.id_servicio }}">
+                        {{ s.nombre }} - L {{ s.precio_base }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <div class="invalid-feedback">Seleccioná un servicio.</div>
             </div>
 
-            <div class="card-body p-4">
-                <form method="POST" novalidate data-gt-validate>
-                    <input type="hidden" name="tipo" value="servicio">
-
-                    <div class="mb-3">
-                        <label class="form-label">Servicio</label>
-                        <select name="id_elemento" class="form-select" required>
-                            <option value="">Seleccionar servicio</option>
-                            {% for s in servicios %}
-                            <option value="{{ s.id_servicio }}">
-                                {{ s.nombre }} - L {{ s.precio_base }}
-                            </option>
-                            {% endfor %}
-                        </select>
-                        <div class="invalid-feedback">Seleccioná un servicio.</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Cantidad</label>
-                        <input type="text"
-                               name="cantidad"
-                               class="form-control gt-mono"
-                               inputmode="numeric"
-                               value="1"
-                               min="1"
-                               max="999"
-                               maxlength="3"
-                               data-format="entero"
-                               required>
-                        <div class="invalid-feedback">Ingresá una cantidad entera mayor o igual a 1.</div>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary mt-2">
-                        <i class="bi bi-plus-lg"></i>
-                        Agregar servicio
-                    </button>
-                </form>
+            <div class="mb-3">
+                <label class="form-label">Cantidad</label>
+                <input type="text"
+                       name="cantidad"
+                       class="form-control gt-mono"
+                       inputmode="numeric"
+                       value="1"
+                       min="1"
+                       max="999"
+                       maxlength="3"
+                       data-format="entero"
+                       required>
+                <div class="invalid-feedback">Ingresá una cantidad entera mayor o igual a 1.</div>
             </div>
-        </div>
+
+            <button type="submit" class="btn btn-primary mt-2">
+                <i class="bi bi-plus-lg"></i>
+                Agregar servicio
+            </button>
+        </form>
     </div>
-
-    <!-- Agregar repuesto -->
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <h5>
-                    <i class="bi bi-box-seam"></i>
-                    Agregar repuesto
-                </h5>
-            </div>
-
-            <div class="card-body p-4">
-                <form method="POST" novalidate data-gt-validate>
-                    <input type="hidden" name="tipo" value="repuesto">
-
-                    <div class="mb-3">
-                        <label class="form-label">Repuesto</label>
-                        <select id="selectRepuesto" name="id_elemento" class="form-select" required>
-                            <option value="">Seleccionar repuesto</option>
-                            {% for r in repuestos %}
-                            <option value="{{ r.id_repuesto }}" data-stock="{{ r.stock }}">
-                                {{ r.nombre }} - L {{ r.precio_unitario }} (Stock: {{ r.stock }})
-                            </option>
-                            {% endfor %}
-                        </select>
-                        <div class="invalid-feedback">Seleccioná un repuesto.</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Cantidad utilizada</label>
-                        <input type="text"
-                               name="cantidad"
-                               class="form-control gt-mono"
-                               inputmode="numeric"
-                               value="1"
-                               min="1"
-                               max="999"
-                               maxlength="3"
-                               data-format="entero"
-                               data-stock-select="#selectRepuesto"
-                               required>
-                        <div class="invalid-feedback">Ingresá una cantidad válida dentro del stock disponible.</div>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary mt-2">
-                        <i class="bi bi-plus-lg"></i>
-                        Agregar repuesto
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
+{% endcall %}
 {% endif %}
 
 <!-- Servicios registrados -->
 <div class="card mt-4">
-    <div class="card-header">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h5>
             <i class="bi bi-wrench"></i>
             Servicios realizados
         </h5>
+        {% if permite_detalle %}
+        {{ boton_nuevo('nuevo-servicio', servicio_abierto, 'Nuevo servicio') }}
+        {% endif %}
     </div>
 
     <div class="card-body p-0">
@@ -299,13 +241,60 @@
     </div>
 </div>
 
+{% if permite_detalle %}
+{% call formulario_registro('nuevo-repuesto', 'Agregar repuesto', 'bi-box-seam', repuesto_abierto) %}
+    <div class="card-body p-4">
+        <form method="POST" novalidate data-gt-validate>
+            <input type="hidden" name="tipo" value="repuesto">
+
+            <div class="mb-3">
+                <label class="form-label">Repuesto</label>
+                <select id="selectRepuesto" name="id_elemento" class="form-select" required>
+                    <option value="">Seleccionar repuesto</option>
+                    {% for r in repuestos %}
+                    <option value="{{ r.id_repuesto }}" data-stock="{{ r.stock }}">
+                        {{ r.nombre }} - L {{ r.precio_unitario }} (Stock: {{ r.stock }})
+                    </option>
+                    {% endfor %}
+                </select>
+                <div class="invalid-feedback">Seleccioná un repuesto.</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Cantidad utilizada</label>
+                <input type="text"
+                       name="cantidad"
+                       class="form-control gt-mono"
+                       inputmode="numeric"
+                       value="1"
+                       min="1"
+                       max="999"
+                       maxlength="3"
+                       data-format="entero"
+                       data-stock-select="#selectRepuesto"
+                       required>
+                <div class="invalid-feedback">Ingresá una cantidad válida dentro del stock disponible.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary mt-2">
+                <i class="bi bi-plus-lg"></i>
+                Agregar repuesto
+            </button>
+        </form>
+    </div>
+{% endcall %}
+{% endif %}
+
 <!-- Repuestos registrados -->
 <div class="card mt-4">
-    <div class="card-header">
+    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
         <h5>
             <i class="bi bi-gear"></i>
             Repuestos utilizados
         </h5>
+        {% if permite_detalle %}
+        {{ boton_nuevo('nuevo-repuesto', repuesto_abierto, 'Nuevo repuesto') }}
+        {% endif %}
     </div>
 
     <div class="card-body p-0">
