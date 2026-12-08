@@ -6,6 +6,7 @@
 {% block content %}
 {% set modo_sin_cita = request.args.get('modo') == 'sin_cita' %}
 {% set formulario_abierto = error|default(false) or modo_sin_cita %}
+{% set es_mecanico = usuario_actual and usuario_actual.rol == 'MECANICO' %}
 
 <div class="gt-page-header">
     <div>
@@ -19,6 +20,7 @@
         </p>
     </div>
 
+    {% if not es_mecanico %}
     <div class="d-flex gap-2 flex-wrap">
         {{ boton_nuevo('nueva-orden', formulario_abierto, 'Nueva orden de trabajo') }}
         <a class="btn btn-outline-light" href="{{ url_for('inicio') }}">
@@ -26,6 +28,7 @@
             Volver al panel
         </a>
     </div>
+    {% endif %}
 </div>
 
 {% set resultado = request.args.get('resultado') %}
@@ -85,8 +88,14 @@
     <i class="bi bi-exclamation-triangle-fill"></i>
     <span>No se pudo registrar el ingreso sin cita. Verificá los datos y la disponibilidad.</span>
 </div>
+{% elif resultado == 'sin_permiso' %}
+<div class="alert alert-warning mb-4">
+    <i class="bi bi-shield-lock-fill"></i>
+    <span>Tu rol no tiene permisos para realizar esa acción.</span>
+</div>
 {% endif %}
 
+{% if not es_mecanico %}
 {% call formulario_registro('nueva-orden', 'Registrar recepción del vehículo', 'bi-clipboard-plus', formulario_abierto) %}
     <div class="card-body p-4">
         <ul class="nav nav-pills gap-1 mb-4" role="tablist">
@@ -300,6 +309,7 @@
         </div>
     </div>
 {% endcall %}
+{% endif %}
 
 <div class="card mt-4">
     <div class="card-header">
@@ -365,6 +375,7 @@
                                     PDF
                                 </a>
 
+                                {% if not es_mecanico %}
                                 {% if orden.estado == 'ENTREGADA' %}
                                 <a href="{{ url_for('pagos_orden', id_orden=orden.id_orden) }}"
                                    class="btn btn-sm btn-outline-secondary">
@@ -377,6 +388,7 @@
                                     <i class="bi bi-cash-coin"></i>
                                     Pago
                                 </a>
+                                {% endif %}
                                 {% endif %}
                             </div>
                         </td>

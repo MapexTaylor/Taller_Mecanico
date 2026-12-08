@@ -7,6 +7,7 @@
 {% set permite_detalle = orden.estado in ['ABIERTA', 'EN_PROCESO'] %}
 {% set servicio_abierto = error|default(false) and request.form.get('tipo') == 'servicio' %}
 {% set repuesto_abierto = error|default(false) and request.form.get('tipo') == 'repuesto' %}
+{% set es_mecanico = usuario_actual and usuario_actual.rol == 'MECANICO' %}
 
 <div class="gt-page-header">
     <div>
@@ -34,6 +35,18 @@
             Ver PDF
         </a>
 
+        {% if permite_detalle %}
+        <form method="POST"
+              action="{{ url_for('finalizar_orden', id_orden=orden.id_orden) }}"
+              onsubmit="return confirm('¿Confirmar que la reparación terminó?');">
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-check2-circle"></i>
+                Finalizar reparación
+            </button>
+        </form>
+        {% endif %}
+
+        {% if not es_mecanico %}
         {% if factura_emitida %}
         <a href="{{ url_for('pdf_documento_emitido', id_factura=factura_emitida.id_factura) }}"
            class="btn btn-outline-primary"
@@ -62,6 +75,7 @@
                 Entregar vehículo
             </button>
         </form>
+        {% endif %}
         {% endif %}
     </div>
 </div>

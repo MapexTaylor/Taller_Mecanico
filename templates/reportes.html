@@ -17,10 +17,12 @@
         </p>
     </div>
 
+    {% if not usuario_actual or usuario_actual.rol != 'REPORTES' %}
     <a class="btn btn-outline-light" href="{{ url_for('inicio') }}">
         <i class="bi bi-arrow-left"></i>
         Volver al panel
     </a>
+    {% endif %}
 </div>
 
 {% if error %}

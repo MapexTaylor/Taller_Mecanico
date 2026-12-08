@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Iniciar Sesión - Taller Mecánico</title>
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet">
+    {% include 'partials/brand_head.html' %}
+
+    <style>
+        .gt-login-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+
+        .gt-login-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--gt-surface);
+            border: 1px solid var(--gt-border);
+            border-radius: var(--gt-radius);
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.09);
+            overflow: hidden;
+        }
+
+        .gt-login-header {
+            padding: 2rem 2rem 1.25rem;
+            text-align: center;
+            background: linear-gradient(
+                180deg,
+                rgba(15, 98, 168, 0.06) 0%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            border-bottom: 1px solid var(--gt-border);
+        }
+
+        .gt-login-logo {
+            width: 96px;
+            height: 96px;
+            object-fit: contain;
+            margin-bottom: 0.75rem;
+            filter: drop-shadow(0 6px 14px rgba(15, 23, 42, 0.1));
+        }
+
+        .gt-login-title {
+            font-size: 1.45rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            color: var(--gt-navy);
+        }
+
+        .gt-login-subtitle {
+            font-size: 0.9rem;
+            color: var(--gt-text-muted);
+            margin-bottom: 0;
+        }
+
+        .gt-login-body {
+            padding: 1.75rem 2rem 2rem;
+        }
+
+        .gt-login-footer {
+            text-align: center;
+            padding: 0.9rem 1.5rem;
+            background: var(--gt-surface-alt);
+            border-top: 1px solid var(--gt-border);
+            font-size: 0.8rem;
+            color: var(--gt-text-dim);
+        }
+    </style>
+</head>
+
+<body class="gt-body">
+    <div class="gt-login-wrapper">
+        <div class="gt-login-card">
+            <div class="gt-login-header">
+                <img
+                    src="{{ url_for('static', filename='images/logo-taller-mecanico.png') }}"
+                    alt="Logo Taller Mecánico"
+                    class="gt-login-logo"
+                    width="96"
+                    height="96">
+                <h1 class="gt-login-title">Taller Mecánico</h1>
+                <p class="gt-login-subtitle">
+                    Sistema de Gestión y Mantenimiento Vehicular
+                </p>
+            </div>
+
+            <div class="gt-login-body">
+                {% if error %}
+                <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span>{{ error }}</span>
+                </div>
+                {% endif %}
+
+                {% if request.args.get('cerrado') == '1' %}
+                <div class="alert alert-success d-flex align-items-center gap-2 mb-3" role="alert">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span>Sesión cerrada correctamente.</span>
+                </div>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('login') }}" novalidate>
+                    <div class="mb-3">
+                        <label for="username" class="form-label fw-medium">Usuario</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-person"></i>
+                            </span>
+                            <input
+                                type="text"
+                                id="username"
+                                name="username"
+                                class="form-control"
+                                value="{{ username or '' }}"
+                                placeholder="Ej. admin, operador, mecanico, reportes"
+                                autocomplete="username"
+                                autofocus
+                                required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="password" class="form-label fw-medium">Contraseña</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="bi bi-lock"></i>
+                            </span>
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                class="form-control"
+                                placeholder="Ingresá tu contraseña"
+                                autocomplete="current-password"
+                                required>
+                            <button
+                                class="btn btn-outline-secondary"
+                                type="button"
+                                id="togglePassword"
+                                aria-label="Mostrar u ocultar contraseña">
+                                <i class="bi bi-eye" id="togglePasswordIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>
+                        Iniciar sesión
+                    </button>
+                </form>
+            </div>
+
+            <div class="gt-login-footer">
+                <i class="bi bi-shield-lock me-1"></i>
+                Acceso controlado por roles del taller
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const btn = document.getElementById('togglePassword');
+            const input = document.getElementById('password');
+            const icon = document.getElementById('togglePasswordIcon');
+            if (!btn || !input || !icon) return;
+            btn.addEventListener('click', function () {
+                const mostrar = input.type === 'password';
+                input.type = mostrar ? 'text' : 'password';
+                icon.className = mostrar ? 'bi bi-eye-slash' : 'bi bi-eye';
+            });
+        })();
+    </script>
+</body>
+
+</html>

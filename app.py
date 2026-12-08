@@ -1,5 +1,6 @@
 
 import os
+import unicodedata
 import psycopg2
 
 from flask import (
@@ -8,11 +9,13 @@ from flask import (
     request,
     redirect,
     url_for,
-    send_file
+    send_file,
+    session
 )
 
 from psycopg2.extras import RealDictCursor
 from dotenv import load_dotenv
+from werkzeug.security import check_password_hash
 
 from datetime import date, datetime
 from io import BytesIO
@@ -35,9 +38,131 @@ from reportlab.platypus import (
 load_dotenv()
 
 app = Flask(__name__)
+app.secret_key = os.getenv(
+    "SECRET_KEY",
+    "taller-mecanico-clave-sesion-2026"
+)
 
 from reportes import bp_reportes
 app.register_blueprint(bp_reportes)
+
+ROL_ETIQUETAS = {
+    "ADMIN": "Administrador",
+    "OPERADOR": "Operador",
+    "MECANICO": "Mecánico",
+    "REPORTES": "Reportes",
+}
+
+ENDPOINTS_PUBLICOS = {"login", "logout", "static"}
+
+ENDPOINTS_OPERADOR = {
+    "inicio",
+    "clientes",
+    "editar_cliente",
+    "cambiar_estado_cliente",
+    "vehiculos",
+    "editar_vehiculo",
+    "cambiar_estado_vehiculo",
+    "historial_vehiculo",
+    "gestionar_citas",
+    "cancelar_cita",
+    "marcar_no_asistio",
+    "reprogramar_cita",
+    "gestionar_ordenes",
+    "orden_sin_cita",
+    "detalle_orden",
+    "actualizar_detalle_orden",
+    "finalizar_orden",
+    "generar_detalle_pdf",
+    "pagos_orden",
+    "entregar_vehiculo",
+    "emitir_documento",
+    "lista_documentos",
+    "pdf_documento_emitido",
+}
+
+ENDPOINTS_MECANICO = {
+    "gestionar_ordenes",
+    "detalle_orden",
+    "actualizar_detalle_orden",
+    "finalizar_orden",
+    "generar_detalle_pdf",
+}
+
+ENDPOINTS_REPORTES = {
+    "reportes.ver_reportes",
+}
+
+
+def normalizar_username(valor):
+    texto = unicodedata.normalize("NFKD", (valor or "").strip().lower())
+    return "".join(c for c in texto if not unicodedata.combining(c))
+
+
+def pagina_inicio_rol(rol):
+    if rol == "MECANICO":
+        return url_for("gestionar_ordenes")
+    if rol == "REPORTES":
+        return url_for("reportes.ver_reportes")
+    return url_for("inicio")
+
+
+@app.context_processor
+def inyectar_usuario_actual():
+    usuario = session.get("usuario")
+    rol = usuario.get("rol") if usuario else None
+    return {
+        "usuario_actual": usuario,
+        "rol_etiqueta": ROL_ETIQUETAS.get(rol, rol) if rol else None,
+        "inicio_rol_url": pagina_inicio_rol(rol) if rol else url_for("login"),
+    }
+
+
+@app.before_request
+def controlar_acceso_y_roles():
+    endpoint = request.endpoint
+
+    if endpoint is None or endpoint in ENDPOINTS_PUBLICOS:
+        return None
+
+    usuario = session.get("usuario")
+    if not usuario:
+        return redirect(url_for("login", next=request.path))
+
+    rol = usuario.get("rol")
+
+    if rol == "ADMIN":
+        return None
+
+    if rol == "OPERADOR":
+        if endpoint in ENDPOINTS_OPERADOR:
+            return None
+        return redirect(url_for("inicio", resultado="sin_permiso"))
+
+    if rol == "MECANICO":
+        if endpoint == "inicio":
+            return redirect(url_for("gestionar_ordenes"))
+        if endpoint == "gestionar_ordenes" and request.method != "GET":
+            return redirect(url_for(
+                "gestionar_ordenes",
+                resultado="sin_permiso"
+            ))
+        if endpoint in ENDPOINTS_MECANICO:
+            return None
+        return redirect(url_for(
+            "gestionar_ordenes",
+            resultado="sin_permiso"
+        ))
+
+    if rol == "REPORTES":
+        if endpoint == "inicio":
+            return redirect(url_for("reportes.ver_reportes"))
+        if endpoint in ENDPOINTS_REPORTES and request.method == "GET":
+            return None
+        return redirect(url_for("reportes.ver_reportes"))
+
+    session.clear()
+    return redirect(url_for("login"))
 
 
 def encabezado_taller_pdf(estilos):
@@ -68,6 +193,83 @@ def obtener_conexion():
         user=os.getenv("DB_USER"),
         password=os.getenv("DB_PASSWORD")
     )
+
+
+# Inicio de sesión
+@app.route("/login", methods=["GET", "POST"])
+def login():
+
+    if session.get("usuario"):
+        return redirect(pagina_inicio_rol(session["usuario"].get("rol")))
+
+    error = None
+    username_ingresado = ""
+
+    if request.method == "POST":
+        username_ingresado = request.form.get("username", "").strip()
+        username = normalizar_username(username_ingresado)
+        password = request.form.get("password", "")
+
+        if not username or not password:
+            error = "Ingresá tu usuario y contraseña."
+        else:
+            conexion = None
+            try:
+                conexion = obtener_conexion()
+                with conexion.cursor(
+                    cursor_factory=RealDictCursor
+                ) as cursor:
+                    cursor.execute("""
+                        SELECT
+                            id_usuario,
+                            username,
+                            nombre_completo,
+                            password_hash,
+                            rol,
+                            activo
+                        FROM taller.usuarios
+                        WHERE username = %s
+                    """, (username,))
+                    usuario = cursor.fetchone()
+
+                if (usuario is None
+                        or not usuario["activo"]
+                        or not check_password_hash(
+                            usuario["password_hash"], password
+                        )):
+                    error = "Usuario o contraseña incorrectos."
+                else:
+                    session.clear()
+                    session["usuario"] = {
+                        "id_usuario": usuario["id_usuario"],
+                        "username": usuario["username"],
+                        "nombre_completo": usuario["nombre_completo"],
+                        "rol": usuario["rol"],
+                    }
+                    return redirect(pagina_inicio_rol(usuario["rol"]))
+
+            except psycopg2.Error:
+                app.logger.exception("Error al autenticar usuario")
+                error = (
+                    "No se pudo verificar el usuario. Verificá que la tabla "
+                    "taller.usuarios esté creada en la base de datos."
+                )
+            finally:
+                if conexion is not None:
+                    conexion.close()
+
+    return render_template(
+        "login.html",
+        error=error,
+        username=username_ingresado
+    )
+
+
+# Cierre de sesión
+@app.route("/logout", methods=["GET", "POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("login", cerrado="1"))
 
 
 # Página principal

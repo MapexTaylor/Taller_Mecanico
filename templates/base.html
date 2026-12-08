@@ -32,7 +32,9 @@
 
             <div class="collapse navbar-collapse justify-content-end"
                  id="gtNavbarMenu">
-                <div class="d-flex flex-column flex-lg-row gap-1 gap-lg-2 mt-3 mt-lg-0">
+                {% set rol_actual = usuario_actual.rol if usuario_actual else '' %}
+                <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-1 gap-lg-2 mt-3 mt-lg-0">
+                    {% if rol_actual in ['ADMIN', 'OPERADOR'] %}
                     <a href="{{ url_for('inicio') }}"
                        class="gt-nav-link {% if request.endpoint == 'inicio' %}active{% endif %}">
                         <i class="bi bi-speedometer2"></i>
@@ -56,23 +58,47 @@
                         <i class="bi bi-calendar-check"></i>
                         <span>Citas</span>
                     </a>
+                    {% endif %}
 
+                    {% if rol_actual in ['ADMIN', 'OPERADOR', 'MECANICO'] %}
                     <a href="{{ url_for('gestionar_ordenes') }}"
                        class="gt-nav-link {% if request.endpoint in ['gestionar_ordenes', 'detalle_orden', 'pagos_orden'] %}active{% endif %}">
                         <i class="bi bi-wrench-adjustable-circle"></i>
                         <span>Órdenes</span>
                     </a>
+                    {% endif %}
 
+                    {% if rol_actual in ['ADMIN', 'OPERADOR'] %}
                     <a href="{{ url_for('lista_documentos') }}"
                        class="gt-nav-link {% if request.endpoint == 'lista_documentos' %}active{% endif %}">
                         <i class="bi bi-receipt"></i>
                         <span>Cobros</span>
                     </a>
+                    {% endif %}
+
+                    {% if rol_actual in ['ADMIN', 'REPORTES'] %}
                     <a href="{{ url_for('reportes.ver_reportes') }}"
-   class="gt-nav-link {% if request.endpoint == 'reportes.ver_reportes' %}active{% endif %}">
-    <i class="bi bi-bar-chart-line"></i>
-    <span>Reportes</span>
-</a>
+                       class="gt-nav-link {% if request.endpoint == 'reportes.ver_reportes' %}active{% endif %}">
+                        <i class="bi bi-bar-chart-line"></i>
+                        <span>Reportes</span>
+                    </a>
+                    {% endif %}
+
+                    {% if usuario_actual %}
+                    <div class="d-flex align-items-center gap-2 ms-lg-2 ps-lg-2 border-lg-start">
+                        <span class="badge text-bg-dark fw-medium px-2 py-2"
+                              title="{{ usuario_actual.nombre_completo }}">
+                            <i class="bi bi-person-circle me-1"></i>
+                            {{ usuario_actual.username }} · {{ rol_etiqueta }}
+                        </span>
+                        <a href="{{ url_for('logout') }}"
+                           class="btn btn-sm btn-outline-danger"
+                           title="Cerrar sesión">
+                            <i class="bi bi-box-arrow-right"></i>
+                            <span>Salir</span>
+                        </a>
+                    </div>
+                    {% endif %}
                 </div>
             </div>
         </div>
